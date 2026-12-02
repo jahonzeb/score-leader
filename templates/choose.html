@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Выберите тип доски - Leaderboard{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8 sm:py-12">
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="/" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-50 transition-all">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Назад</span>
+        </a>
+    </div>
+
+    <!-- Main Heading -->
+    <div class="text-center mb-10">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Что вы хотите создать?
+        </h1>
+        <p class="mt-2 text-base text-slate-500">
+            Выберите формат для ваших соревнований, турнира или отслеживания показателей
+        </p>
+    </div>
+
+    <!-- Top Primary Options (Grid of 2) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        
+        <!-- Option 1: Leaderboard -->
+        <div class="template-card relative bg-white border-2 border-brand-600 rounded-2xl p-6 shadow-md hover:shadow-xl transition-all cursor-pointer ring-4 ring-brand-500/10"
+             onclick="selectType('leaderboard', 'Таблица лидеров (Leaderboard)', 'Ранжирование участников по очкам. Идеально для продаж, соревнований и конкурсов.')"
+             id="card-leaderboard">
+            
+            <span class="absolute top-4 left-4 inline-flex items-center gap-1 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-sm">
+                Популярное
+            </span>
+
+            <div class="absolute top-4 right-4 checkmark-icon text-brand-600">
+                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </div>
+            </div>
+
+            <!-- Visual Mockup -->
+            <div class="mt-8 mb-6 bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex flex-col gap-2.5">
+                <div class="flex items-center gap-3 bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                    <span class="w-5 h-5 rounded-full bg-amber-400 text-white text-xs font-bold flex items-center justify-center">1</span>
+                    <div class="h-2.5 bg-brand-600 rounded-full w-3/4"></div>
+                </div>
+                <div class="flex items-center gap-3 bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                    <span class="w-5 h-5 rounded-full bg-slate-400 text-white text-xs font-bold flex items-center justify-center">2</span>
+                    <div class="h-2.5 bg-brand-500 rounded-full w-1/2"></div>
+                </div>
+                <div class="flex items-center gap-3 bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                    <span class="w-5 h-5 rounded-full bg-amber-700 text-white text-xs font-bold flex items-center justify-center">3</span>
+                    <div class="h-2.5 bg-brand-400 rounded-full w-1/3"></div>
+                </div>
+            </div>
+
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Таблица лидеров</h3>
+            <p class="text-sm text-slate-500 leading-relaxed">
+                Рейтинг участников по очкам или выручке. Идеально подходит для соревнований отделов продаж, учебных классов, игровых турниров и конкурсов.
+            </p>
+        </div>
+
+        <!-- Option 2: Scoresheet -->
+        <div class="template-card relative bg-white border-2 border-slate-200 hover:border-brand-500 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all cursor-pointer"
+             onclick="selectType('scoresheet', 'Счетная таблица (Scoresheet)', 'Учет очков по раундам и категориям. Отлично для квизов, игр и турниров.')"
+             id="card-scoresheet">
+            
+            <div class="absolute top-4 right-4 checkmark-icon text-brand-600 hidden">
+                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                </div>
+            </div>
+
+            <!-- Visual Mockup -->
+            <div class="mt-8 mb-6 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <table class="w-full text-xs text-center border-collapse">
+                    <thead>
+                        <tr class="text-slate-400 font-semibold border-b border-slate-200">
+                            <th class="py-1 text-left pl-2">Команда</th>
+                            <th class="py-1">Р1</th>
+                            <th class="py-1">Р2</th>
+                            <th class="py-1">Р3</th>
+                            <th class="py-1 text-brand-700 font-bold">Итог</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium">
+                        <tr>
+                            <td class="py-1.5 text-left pl-2 text-slate-700">Альфа</td>
+                            <td class="py-1.5 text-slate-500">12</td>
+                            <td class="py-1.5 text-slate-500">18</td>
+                            <td class="py-1.5 text-slate-500">15</td>
+                            <td class="py-1.5 font-bold text-brand-600 bg-brand-50 rounded">45</td>
+                        </tr>
+                        <tr>
+                            <td class="py-1.5 text-left pl-2 text-slate-700">Омега</td>
+                            <td class="py-1.5 text-slate-500">10</td>
+                            <td class="py-1.5 text-slate-500">14</td>
+                            <td class="py-1.5 text-slate-500">19</td>
+                            <td class="py-1.5 font-bold text-brand-600 bg-brand-50 rounded">43</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Таблица раундов (Scoresheet)</h3>
+            <p class="text-sm text-slate-500 leading-relaxed">
+                Фиксация очков по раундам, матчам или критериям жюри с автоматическим подсчетом суммы. Отлично для паб-квизов, настолок и соревнований.
+            </p>
+        </div>
+    </div>
+
+    <!-- Advanced Options Accordion -->
+    <div class="border border-slate-200 rounded-2xl bg-white overflow-hidden shadow-sm mb-12">
+        <button type="button" 
+                onclick="toggleAdvanced()" 
+                class="w-full px-6 py-4 flex items-center justify-between text-left font-semibold text-slate-800 hover:bg-slate-50 transition-colors">
+            <div class="flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5 text-brand-600"></i>
+                <span>Нужны дополнительные форматы? Другие типы досок</span>
+            </div>
+            <i id="accordion-arrow" data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+        </button>
+
+        <div id="advanced-options" class="p-6 pt-2 border-t border-slate-100 bg-slate-50/50">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
+                
+                <!-- Multi-Column -->
+                <div class="template-card bg-white border border-slate-200 hover:border-brand-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col"
+                     onclick="selectType('multi_column', 'Многоколоночная таблица', 'Отслеживание нескольких независимых метрик (звонки, встречи, чеки).')"
+                     id="card-multi_column">
+                    <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                        <i data-lucide="columns-3" class="w-5 h-5"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">Многоколоночная таблица</h4>
+                    <p class="text-xs text-slate-500 flex-1">
+                        Несколько числовых колонок для каждого участника: звонки, закрытые сделки и выручка с возможностью сортировки по любой колонке.
+                    </p>
+                </div>
+
+                <!-- Goal Tracker -->
+                <div class="template-card bg-white border border-slate-200 hover:border-brand-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col"
+                     onclick="selectType('goal_tracker', 'Трекер общей цели', 'Шкала общего прогресса с термометром и процентами выполнения.')"
+                     id="card-goal_tracker">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                        <i data-lucide="target" class="w-5 h-5"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">Трекер целей</h4>
+                    <p class="text-xs text-slate-500 flex-1">
+                        Визуальный термометр и прогресс-бар для сбора средств, командных планов или спортивных челленджей.
+                    </p>
+                </div>
+
+                <!-- Team Leaderboard -->
+                <div class="template-card bg-white border border-slate-200 hover:border-brand-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col"
+                     onclick="selectType('team', 'Командная таблица', 'Группировка участников по отделам/командам с суммарным рейтингом.')"
+                     id="card-team">
+                    <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center mb-3">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-900 mb-1">Командный зачет</h4>
+                    <p class="text-xs text-slate-500 flex-1">
+                        Борьба между отделами и филиалами с автоматическим подсчетом очков команды и личного вклада каждого участника.
+                    </p>
+                </div>
+
+                <!-- Google Sheets / CSV -->
+                <div class="template-card bg-white border border-slate-200 hover:border-brand-500 rounded-xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col"
+                     onclick="selectType('leaderboard', 'Импорт из Excel / CSV', 'Быстрое создание доски из файла таблицы.')"
+                     id="card-excel">
+                    <div class="w-10 h-10 rounded-lg bg-green-50 text-green-600 flex items-center justify-center mb-3">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <h4 class="font-bold text-slate-900">Импорт из CSV / Excel</h4>
+                        <span class="bg-brand-100 text-brand-700 text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+                    </div>
+                    <p class="text-xs text-slate-500 flex-1">
+                        Загрузите файл со списком участников и их очками или вставьте данные прямо из буфера обмена.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sticky Bottom Bar (Leaderboarded style) -->
+<div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 py-3.5 px-4 shadow-2xl z-30">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+                <i id="selected-type-icon" data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h4 id="selected-type-title" class="text-sm font-bold text-slate-900">Таблица лидеров (Leaderboard)</h4>
+                <p id="selected-type-desc" class="text-xs text-slate-500 line-clamp-1">Ранжирование участников по очкам. Идеально для продаж, соревнований и конкурсов.</p>
+            </div>
+        </div>
+
+        <div>
+            <a id="continue-button" href="/new?type=leaderboard" class="inline-flex items-center gap-2 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all group">
+                <span>Продолжить</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition-transform"></i>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentSelectedType = 'leaderboard';
+
+    function selectType(typeKey, title, desc) {
+        currentSelectedType = typeKey;
+        
+        // Reset all card styles
+        document.querySelectorAll('.template-card').forEach(card => {
+            card.classList.remove('border-brand-600', 'ring-4', 'ring-brand-500/10');
+            card.classList.add('border-slate-200');
+            const check = card.querySelector('.checkmark-icon');
+            if (check) check.classList.add('hidden');
+        });
+
+        // Highlight selected
+        const card = document.getElementById('card-' + typeKey);
+        if (card) {
+            card.classList.remove('border-slate-200');
+            card.classList.add('border-brand-600', 'ring-4', 'ring-brand-500/10');
+            const check = card.querySelector('.checkmark-icon');
+            if (check) check.classList.remove('hidden');
+        }
+
+        // Update bottom bar
+        document.getElementById('selected-type-title').innerText = title;
+        document.getElementById('selected-type-desc').innerText = desc;
+        document.getElementById('continue-button').href = `/new?type=${typeKey}`;
+
+        // Update icon
+        const iconElem = document.getElementById('selected-type-icon');
+        let iconName = 'trophy';
+        if (typeKey === 'scoresheet') iconName = 'table-2';
+        else if (typeKey === 'multi_column') iconName = 'columns-3';
+        else if (typeKey === 'goal_tracker') iconName = 'target';
+        else if (typeKey === 'team') iconName = 'users';
+        iconElem.setAttribute('data-lucide', iconName);
+        lucide.createIcons();
+    }
+
+    function toggleAdvanced() {
+        const adv = document.getElementById('advanced-options');
+        const arrow = document.getElementById('accordion-arrow');
+        if (adv.classList.contains('hidden')) {
+            adv.classList.remove('hidden');
+            arrow.classList.add('rotate-180');
+        } else {
+            adv.classList.add('hidden');
+            arrow.classList.remove('rotate-180');
+        }
+    }
+</script>
+{% endblock %}

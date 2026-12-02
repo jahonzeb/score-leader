@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Score Leader{% endblock %}</title>
+    <!-- Google Fonts: Montserrat & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'Plus Jakarta Sans', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        score: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            500: '#6366f1',
+                            600: '#5b4bf5',
+                            700: '#4f46e5',
+                            800: '#4338ca',
+                            900: '#1c1942',
+                            sidebar: '#1c1942',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css?v=4">
+    {% block head %}{% endblock %}
+</head>
+<body class="h-full flex bg-[#f8f9fe] text-slate-800 antialiased overflow-hidden font-sans">
+
+    <!-- Left Dark Sidebar (Exact match to Score Leader design) -->
+    <aside class="w-64 bg-[#1c1942] text-slate-300 flex flex-col shrink-0 z-30 select-none">
+        <!-- Logo -->
+        <div class="h-20 flex items-center gap-3 px-6 border-b border-white/10">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-200 flex items-center justify-center shadow-lg shadow-amber-400/20 text-slate-900 font-extrabold text-xl">
+                🏆
+            </div>
+            <div>
+                <a href="/groups" class="text-lg font-black tracking-tight text-white flex items-center gap-1.5" data-i18n="brand_name">
+                    Score Leader
+                </a>
+                <span class="text-[10px] font-semibold text-indigo-300 block tracking-wider uppercase" data-i18n="brand_platform">Школьная платформа</span>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+            <a href="/groups" class="score-nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-300 hover:text-white {% if active_page == 'groups' %}active text-white{% endif %}">
+                <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-300"></i>
+                <span data-i18n="nav_groups">Мои группы</span>
+            </a>
+
+            <a href="/rating" class="score-nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-300 hover:text-white {% if active_page == 'rating' %}active text-white{% endif %}">
+                <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+                <span data-i18n="nav_rating">Рейтинг (Пьедестал)</span>
+            </a>
+
+            <a href="/history" class="score-nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-300 hover:text-white {% if active_page == 'history' %}active text-white{% endif %}">
+                <i data-lucide="clock" class="w-4 h-4 text-sky-400"></i>
+                <span data-i18n="nav_history">История начислений</span>
+            </a>
+
+            <a href="/analytics" class="score-nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-300 hover:text-white {% if active_page == 'analytics' %}active text-white{% endif %}">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
+                <span data-i18n="nav_analytics">Аналитика</span>
+            </a>
+
+            <a href="/settings" class="score-nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold text-slate-300 hover:text-white {% if active_page == 'settings' %}active text-white{% endif %}">
+                <i data-lucide="settings" class="w-4 h-4 text-rose-400"></i>
+                <span data-i18n="nav_settings">Настройки баллов</span>
+            </a>
+        </nav>
+
+        <!-- Bottom Mode Switcher & Logout -->
+        <div class="p-4 border-t border-white/10 space-y-1">
+            <a href="/" class="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-indigo-200 hover:text-white rounded-lg hover:bg-white/5 transition-all">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span data-i18n="nav_home">Главный экран</span>
+            </a>
+            <a href="/logout" class="flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-300 hover:text-rose-100 rounded-lg hover:bg-rose-500/10 transition-all">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span data-i18n="nav_logout">Выйти из аккаунта</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace Container -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        
+        <!-- Top Navigation Header -->
+        <header class="h-16 bg-white border-b border-slate-200/80 px-6 sm:px-8 flex items-center justify-between shrink-0 z-20">
+            <div class="flex items-center gap-3">
+                {% block breadcrumbs %}
+                <span class="text-sm font-bold text-slate-700" data-i18n="header_dashboard">Панель управления</span>
+                {% endblock %}
+            </div>
+
+            <!-- Right Controls: Language Switcher (RU | EN) + Teacher Profile + Create Button -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                
+                <!-- Language Switcher Pill (RU | EN) -->
+                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-bold shadow-2xs select-none">
+                    <button type="button" onclick="setLanguage('ru')" id="lang-btn-ru"
+                            class="px-2.5 py-1 rounded-lg transition-all duration-200 bg-white text-indigo-700 shadow-xs font-black">
+                        RU
+                    </button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-btn-en"
+                            class="px-2.5 py-1 rounded-lg transition-all duration-200 text-slate-500 hover:text-slate-900 font-bold">
+                        EN
+                    </button>
+                </div>
+
+                <a href="/choose" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hidden sm:inline" data-i18n="header_classic_formats">
+                    + Классические форматы
+                </a>
+
+                <button onclick="openCreateGroupModal()" class="inline-flex items-center gap-2 bg-[#5b4bf5] hover:bg-[#4a38e8] text-white text-xs font-bold px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl shadow-md shadow-indigo-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span data-i18n="header_create_group">Создать группу</span>
+                </button>
+
+                <!-- Profile Chip -->
+                <div class="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 text-white flex items-center justify-center text-xs font-bold shadow-sm">
+                        {{ current_user.avatar if current_user else '👩‍🏫' }}
+                    </div>
+                    <div class="hidden md:block text-left">
+                        <span class="text-xs font-bold text-slate-800 block leading-tight">{{ current_user.full_name if current_user else 'Преподаватель' }}</span>
+                        <span class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> <span data-i18n="status_online">В сети</span>
+                        </span>
+                    </div>
+                    <a href="/logout" title="Выйти" data-i18n-title="nav_logout" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors ml-1">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Scrollable Content -->
+        <main id="main-workspace" class="flex-1 overflow-y-auto p-4 sm:p-8 relative transition-all duration-500 {% block workspace_theme %}bg-[#f8f9fe]{% endblock %}">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- MODAL: CREATE GROUP -->
+    <div id="modal-create-group" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                    <span data-i18n="modal_create_group_title">✨ Новая группа</span>
+                </h3>
+                <button onclick="closeCreateGroupModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form action="/api/groups" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_group_name">Название группы</label>
+                    <input type="text" name="title" required placeholder="Например: Английский B1, Разговорный клуб" data-i18n-placeholder="modal_group_name_ph" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_group_desc">Описание / уровень</label>
+                    <input type="text" name="description" placeholder="Например: 12 участников • Intermediate" data-i18n-placeholder="modal_group_desc_ph" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_group_card_color">Тема карточки и иллюстрация</label>
+                    <div class="grid grid-cols-5 gap-2">
+                        <label class="flex flex-col items-center p-2 rounded-xl border border-blue-300 bg-blue-50 cursor-pointer text-center">
+                            <input type="radio" name="card_theme" value="blue" checked class="hidden">
+                            <span class="text-lg">🏛️</span>
+                            <span class="text-[10px] font-bold text-blue-700 mt-1" data-i18n="color_blue">Синий</span>
+                        </label>
+                        <label class="flex flex-col items-center p-2 rounded-xl border border-rose-300 bg-rose-50 cursor-pointer text-center">
+                            <input type="radio" name="card_theme" value="pink" class="hidden">
+                            <span class="text-lg">🚌</span>
+                            <span class="text-[10px] font-bold text-rose-700 mt-1" data-i18n="color_pink">Розовый</span>
+                        </label>
+                        <label class="flex flex-col items-center p-2 rounded-xl border border-emerald-300 bg-emerald-50 cursor-pointer text-center">
+                            <input type="radio" name="card_theme" value="mint" class="hidden">
+                            <span class="text-lg">🎧</span>
+                            <span class="text-[10px] font-bold text-emerald-700 mt-1" data-i18n="color_mint">Мята</span>
+                        </label>
+                        <label class="flex flex-col items-center p-2 rounded-xl border border-amber-300 bg-amber-50 cursor-pointer text-center">
+                            <input type="radio" name="card_theme" value="amber" class="hidden">
+                            <span class="text-lg">🏝️</span>
+                            <span class="text-[10px] font-bold text-amber-700 mt-1" data-i18n="color_amber">Желтый</span>
+                        </label>
+                        <label class="flex flex-col items-center p-2 rounded-xl border border-purple-300 bg-purple-50 cursor-pointer text-center">
+                            <input type="radio" name="card_theme" value="purple" class="hidden">
+                            <span class="text-lg">📖</span>
+                            <span class="text-[10px] font-bold text-purple-700 mt-1" data-i18n="color_purple">Фиолет</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_create_students_list">Ученики (по одному на строке)</label>
+                    <textarea name="participants_raw" rows="3" placeholder="Алиса&#10;Максим&#10;София" class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm font-mono"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeCreateGroupModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600" data-i18n="btn_cancel">Отмена</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#5b4bf5] text-white text-xs font-bold hover:bg-[#4a38e8] shadow-md shadow-indigo-500/20" data-i18n="btn_save">Создать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: PUBLISH WEBSITE & SHARE -->
+    <div id="modal-publish-site" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
+            <!-- Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-xl shadow-xs">
+                        🌐
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base sm:text-lg font-black text-slate-900" data-i18n="modal_publish_title">Публикация и доступ к сайту</h3>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span data-i18n="modal_publish_status_online">Онлайн в Интернете</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5" data-i18n="modal_publish_subtitle">
+                            Сайт доступен для родителей и учеников с любых телефонов и компьютеров
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePublishModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="py-4 space-y-5">
+                <!-- 1. Public Web Link -->
+                <div class="p-4 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl">
+                    <label class="block text-xs font-black text-emerald-950 mb-1.5 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i>
+                            <span data-i18n="modal_publish_public_url_label">Публичная ссылка в Интернете (для всех устройств):</span>
+                        </span>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200">HTTPS Защищено</span>
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="pub-main-url" readonly value=""
+                               class="flex-1 px-3.5 py-2 bg-white border border-emerald-300 rounded-xl text-xs font-mono font-bold text-emerald-950 select-all shadow-2xs">
+                        <button type="button" onclick="copyPublishLink('pub-main-url')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs active:scale-95 transition-all flex items-center gap-1 shrink-0">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="modal_publish_copy">Скопировать</span>
+                        </button>
+                        <a id="pub-link-open" href="#" target="_blank" class="px-3 py-2 bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-bold shadow-2xs transition-all flex items-center gap-1 shrink-0">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="modal_publish_open">Открыть</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 2. QR Code & Fast Share -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-slate-50 border border-slate-200 p-4 rounded-2xl">
+                    <!-- QR Code preview -->
+                    <div class="flex flex-col items-center justify-center text-center p-3 bg-white rounded-xl border border-slate-200/80 shadow-2xs">
+                        <div class="w-36 h-36 bg-slate-100 rounded-xl flex items-center justify-center p-2 border border-slate-200 relative overflow-hidden">
+                            <img id="pub-qr-image" src="" alt="QR Code" class="w-full h-full object-contain">
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-700 mt-2 flex items-center gap-1">
+                            <i data-lucide="camera" class="w-3 h-3 text-indigo-600"></i>
+                            <span data-i18n="modal_publish_qr_label">QR-код для быстрого входа</span>
+                        </span>
+                        <span class="text-[10px] text-slate-400 mt-0.5" data-i18n="modal_publish_qr_hint">
+                            Наведите камеру смартфона
+                        </span>
+                    </div>
+
+                    <!-- Social Share Buttons -->
+                    <div class="space-y-2.5">
+                        <span class="text-xs font-bold text-slate-700 block mb-1">Поделиться с родителями и учениками:</span>
+                        
+                        <a id="pub-share-whatsapp" href="#" target="_blank"
+                           class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all">
+                            <span>💬</span>
+                            <span>WhatsApp</span>
+                        </a>
+
+                        <a id="pub-share-telegram" href="#" target="_blank"
+                           class="w-full py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-all">
+                            <span>✈️</span>
+                            <span>Telegram</span>
+                        </a>
+
+                        <button type="button" onclick="copyPublishParentText()"
+                                class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            <span>Скопировать готовый текст для чата</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Local Wi-Fi Link -->
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3 text-xs">
+                    <div>
+                        <span class="font-bold text-slate-700 block" data-i18n="modal_publish_wifi_label">Ссылка в локальной сети (Wi-Fi в классе):</span>
+                        <code id="pub-wifi-url" class="text-indigo-600 font-mono font-bold text-[11px]"></code>
+                    </div>
+                    <button type="button" onclick="copyPublishLink('pub-wifi-url', true)" class="px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-700 transition-all">
+                        Скопировать
+                    </button>
+                </div>
+
+                <!-- 4. Permanent 24/7 Cloud Hosting (Render / Railway) -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden text-xs">
+                    <button type="button" onclick="togglePermanentHostingInfo()" class="w-full p-3 bg-slate-100/70 hover:bg-slate-100 flex items-center justify-between font-bold text-slate-700 text-left transition-colors">
+                        <span class="flex items-center gap-2" data-i18n="modal_publish_permanent_title">
+                            <span>☁️</span>
+                            <span>Бесплатный хостинг 24/7 (Render / Railway)</span>
+                        </span>
+                        <i id="cloud-info-arrow" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                    </button>
+                    <div id="cloud-info-body" class="p-3.5 bg-white border-t border-slate-200 hidden space-y-2 text-slate-600 text-[11px]">
+                        <p data-i18n="modal_publish_permanent_desc">
+                            Хотите, чтобы сайт работал круглосуточно, даже когда компьютер выключен? В проекте уже подготовлены файлы <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold">render.yaml</code>, <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold">Procfile</code> и <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold">requirements.txt</code>.
+                        </p>
+                        <ol class="list-decimal pl-4 space-y-1 font-semibold text-slate-700">
+                            <li>Зарегистрируйтесь бесплатно на <a href="https://render.com" target="_blank" class="text-indigo-600 underline">Render.com</a>.</li>
+                            <li>Создайте новый <strong>Web Service</strong> и укажите репозиторий с проектом.</li>
+                            <li>Сайт запустится навсегда на вашем бесплатном адресе <code class="bg-slate-100 px-1 py-0.5 rounded font-mono font-bold text-indigo-600">https://ваш-сайт.onrender.com</code>!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end">
+                <button type="button" onclick="closePublishModal()" class="px-5 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all" data-i18n="btn_cancel">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core i18n Translation Engine -->
+    <script src="/static/js/i18n.js"></script>
+
+    <script>
+        lucide.createIcons();
+
+        function openCreateGroupModal() {
+            document.getElementById('modal-create-group').classList.remove('hidden');
+        }
+        function closeCreateGroupModal() {
+            document.getElementById('modal-create-group').classList.add('hidden');
+        }
+
+        // Publishing Modal Logic
+        let currentPublicUrl = window.location.origin;
+        let currentLocalUrl = window.location.origin;
+
+        async function updatePublishInfoFromApi() {
+            try {
+                const res = await fetch('/api/publish/info');
+                const data = await res.json();
+                if (data && data.public_url) {
+                    currentPublicUrl = data.public_url;
+                }
+                if (data && data.local_url) {
+                    currentLocalUrl = data.local_url;
+                }
+            } catch(e) {}
+        }
+        updatePublishInfoFromApi();
+
+        function openPublishModal(customUrl = null, title = null) {
+            const pubUrl = customUrl || currentPublicUrl || window.location.origin;
+            const input = document.getElementById('pub-main-url');
+            if (input) input.value = pubUrl;
+
+            const linkOpen = document.getElementById('pub-link-open');
+            if (linkOpen) linkOpen.href = pubUrl;
+
+            const qrImg = document.getElementById('pub-qr-image');
+            if (qrImg) {
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(pubUrl)}`;
+            }
+
+            const shareTitle = title || 'Рейтинг и баллы учеников Score Leader';
+            const wa = document.getElementById('pub-share-whatsapp');
+            if (wa) {
+                wa.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareTitle}: ${pubUrl}`)}`;
+            }
+            const tg = document.getElementById('pub-share-telegram');
+            if (tg) {
+                tg.href = `https://t.me/share/url?url=${encodeURIComponent(pubUrl)}&text=${encodeURIComponent(shareTitle)}`;
+            }
+
+            const wifiCode = document.getElementById('pub-wifi-url');
+            if (wifiCode) wifiCode.innerText = currentLocalUrl;
+
+            const modal = document.getElementById('modal-publish-site');
+            if (modal) {
+                modal.classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function closePublishModal() {
+            const modal = document.getElementById('modal-publish-site');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function copyPublishLink(elementId, isText = false) {
+            let text = '';
+            if (isText) {
+                const el = document.getElementById(elementId);
+                text = el ? el.innerText.trim() : '';
+            } else {
+                const el = document.getElementById(elementId);
+                text = el ? el.value.trim() : '';
+            }
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alertToast('Ссылка скопирована!', '📋');
+                });
+            } else {
+                alertToast('Скопировано: ' + text, '📋');
+            }
+        }
+
+        function copyPublishParentText() {
+            const url = document.getElementById('pub-main-url').value;
+            const text = `Уважаемые родители и ученики! Рейтинг и баллы доступны по ссылке: ${url} (вход без регистрации)`;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alertToast('Текст для чата скопирован!', '💬');
+                });
+            }
+        }
+
+        function togglePermanentHostingInfo() {
+            const body = document.getElementById('cloud-info-body');
+            const arrow = document.getElementById('cloud-info-arrow');
+            if (body) {
+                const isHidden = body.classList.contains('hidden');
+                if (isHidden) {
+                    body.classList.remove('hidden');
+                    if (arrow) arrow.style.transform = 'rotate(180deg)';
+                } else {
+                    body.classList.add('hidden');
+                    if (arrow) arrow.style.transform = 'rotate(0deg)';
+                }
+            }
+        }
+
+        function alertToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast-notify');
+            if (toast) {
+                const iconEl = document.getElementById('toast-icon');
+                const textEl = document.getElementById('toast-text');
+                if (iconEl) iconEl.innerText = icon;
+                if (textEl) textEl.innerText = msg;
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                clearTimeout(window.__toastTimeout);
+                window.__toastTimeout = setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2400);
+            } else {
+                alert(msg);
+            }
+        }
+
+        // Close on Esc
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePublishModal();
+                closeCreateGroupModal();
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

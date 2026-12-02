@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ board.title }} - TV Wallboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        @keyframes pulseGlow {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.02); filter: brightness(1.25); background-color: rgba(16, 185, 129, 0.2); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .tv-flash {
+            animation: pulseGlow 1.5s ease-out;
+        }
+        .podium-1 {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.1));
+            border-color: #f59e0b;
+        }
+        .podium-2 {
+            background: linear-gradient(135deg, rgba(148, 163, 184, 0.2), rgba(100, 116, 139, 0.1));
+            border-color: #94a3b8;
+        }
+        .podium-3 {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.2), rgba(180, 83, 9, 0.1));
+            border-color: #d97706;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col p-6 sm:p-10 select-none overflow-hidden">
+    
+    <!-- TV Header -->
+    <header class="flex items-center justify-between pb-6 border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-700 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-purple-500/30">
+                <i data-lucide="trophy" class="w-8 h-8"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white flex items-center gap-3">
+                    <span>{{ board.title }}</span>
+                </h1>
+                <p class="text-base text-slate-400 mt-1 font-medium">{{ board.description or 'Live Competition Leaderboard' }}</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <div class="text-right">
+                <span class="text-xs uppercase tracking-widest text-slate-400 block font-semibold">Всего в зачете</span>
+                <span class="text-3xl font-black text-emerald-400 tabular-nums" id="tv-total-metric">
+                    {% set total_score = board.participants | sum(attribute='score') %}
+                    {{ board.metric_unit if board.metric_unit in ['$', '€', '£'] else '' }}{{ "{:,.0f}".format(total_score) }}{{ (' ' + board.metric_unit) if board.metric_unit not in ['$', '€', '£'] else '' }}
+                </span>
+            </div>
+
+            <!-- Fullscreen trigger -->
+            <button onclick="toggleFullScreen()" class="w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center">
+                <i data-lucide="maximize" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- TV Leaderboard Rows -->
+    <main class="flex-1 overflow-y-auto py-6 pr-2 space-y-3" id="tv-rows-container">
+        {% for p in board.participants %}
+        <div class="tv-row flex items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all duration-500 {% if loop.index == 1 %}podium-1{% elif loop.index == 2 %}podium-2{% elif loop.index == 3 %}podium-3{% else %}bg-slate-900/80 border-slate-800{% endif %}"
+             id="tv-row-{{ p.id }}" data-id="{{ p.id }}" data-score="{{ p.score }}">
+            
+            <div class="flex items-center gap-4 sm:gap-6 min-w-0">
+                <!-- Rank -->
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-black shrink-0 tv-rank-badge {% if loop.index == 1 %}bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/30{% elif loop.index == 2 %}bg-slate-300 text-slate-950{% elif loop.index == 3 %}bg-amber-600 text-white{% else %}bg-slate-800 text-slate-300{% endif %}">
+                    {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+                </div>
+
+                <!-- Avatar -->
+                <div class="text-3xl sm:text-4xl shrink-0">
+                    {{ p.avatar or '👤' }}
+                </div>
+
+                <!-- Name & Team -->
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-3xl font-extrabold text-white truncate flex items-center gap-3">
+                        <span>{{ p.name }}</span>
+                        {% if p.team %}
+                        <span class="text-xs uppercase font-bold tracking-wider px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+                            {{ p.team }}
+                        </span>
+                        {% endif %}
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Score -->
+            <div class="shrink-0 text-right">
+                <span class="text-3xl sm:text-5xl font-black text-white tabular-nums tracking-tight tv-score-val" id="tv-score-{{ p.id }}">
+                    {{ board.metric_unit if board.metric_unit in ['$', '€', '£'] else '' }}{{ "{:,.0f}".format(p.score) if p.score.is_integer() else p.score }}{{ (' ' + board.metric_unit) if board.metric_unit not in ['$', '€', '£'] else '' }}
+                </span>
+            </div>
+        </div>
+        {% endfor %}
+    </main>
+
+    <!-- TV Footer Ticker -->
+    <footer class="pt-4 border-t border-slate-800 text-xs text-slate-500 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="font-bold text-slate-400">TV WALLBOARD MODE</span>
+            <span>•</span>
+            <span id="tv-last-updated">Live connected</span>
+        </div>
+        <div class="text-slate-400 font-mono">
+            Автоматическое обновление в реальном времени
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        const BOARD_ID = "{{ board.id }}";
+        const METRIC_UNIT = "{{ board.metric_unit }}";
+
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/board/${BOARD_ID}`;
+        let socket = null;
+
+        function connectWebSocket() {
+            socket = new WebSocket(wsUrl);
+
+            socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                if (data.type === 'score_update') {
+                    const p = data.data;
+                    const row = document.getElementById('tv-row-' + p.id);
+                    if (row) {
+                        row.setAttribute('data-score', p.score);
+                        const scoreElem = document.getElementById('tv-score-' + p.id);
+                        if (scoreElem) {
+                            const prefix = ['$', '€', '£'].includes(METRIC_UNIT) ? METRIC_UNIT : '';
+                            const suffix = !['$', '€', '£'].includes(METRIC_UNIT) ? ' ' + METRIC_UNIT : '';
+                            scoreElem.innerText = prefix + (Number.isInteger(p.score) ? p.score.toLocaleString() : p.score) + suffix;
+                            row.classList.remove('tv-flash');
+                            void row.offsetWidth;
+                            row.classList.add('tv-flash');
+                        }
+                    }
+                    sortTvRows();
+                    updateTvTotal();
+
+                    // Trigger confetti if high rank
+                    confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } });
+                } else if (data.type === 'reload') {
+                    window.location.reload();
+                }
+            };
+
+            socket.onclose = function() {
+                setTimeout(connectWebSocket, 2000);
+            };
+        }
+        connectWebSocket();
+
+        function sortTvRows() {
+            const container = document.getElementById('tv-rows-container');
+            const rows = Array.from(container.querySelectorAll('.tv-row'));
+            rows.sort((a, b) => {
+                const sA = parseFloat(a.getAttribute('data-score')) || 0;
+                const sB = parseFloat(b.getAttribute('data-score')) || 0;
+                return sB - sA;
+            });
+
+            rows.forEach((row, idx) => {
+                container.appendChild(row);
+                const badge = row.querySelector('.tv-rank-badge');
+                if (badge) {
+                    badge.innerText = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+                }
+            });
+        }
+
+        function updateTvTotal() {
+            const rows = document.querySelectorAll('.tv-row');
+            let sum = 0;
+            rows.forEach(r => sum += (parseFloat(r.getAttribute('data-score')) || 0));
+            const totalElem = document.getElementById('tv-total-metric');
+            if (totalElem) {
+                const prefix = ['$', '€', '£'].includes(METRIC_UNIT) ? METRIC_UNIT : '';
+                const suffix = !['$', '€', '£'].includes(METRIC_UNIT) ? ' ' + METRIC_UNIT : '';
+                totalElem.innerText = prefix + sum.toLocaleString() + suffix;
+            }
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+    </script>
+</body>
+</html>

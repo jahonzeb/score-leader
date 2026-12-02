@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal
+.env
+tunnel_url.txt
+.venv/
+venv/
+.DS_Store

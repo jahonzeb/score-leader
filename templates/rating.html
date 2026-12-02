@@ -1,0 +1,179 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'rating' %}
+
+{% block title %}Рейтинг и Пьедестал - Score Leader{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2">
+    <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+    <span class="text-sm font-bold text-slate-800">Рейтинг участников</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Top Tabs & Group Filter (Exact match to Screen 4) -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <!-- Scope Tabs -->
+        <div class="bg-white p-1 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-1 text-xs font-bold text-slate-600">
+            <button class="px-3 py-1.5 rounded-xl hover:text-slate-900 transition-colors">Общий</button>
+            <button class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white shadow-xs">По группам</button>
+            <button class="px-3 py-1.5 rounded-xl hover:text-slate-900 transition-colors">За неделю</button>
+            <button class="px-3 py-1.5 rounded-xl hover:text-slate-900 transition-colors">За месяц</button>
+        </div>
+
+        <!-- Group Selector Dropdown & Parent Link -->
+        <div class="flex items-center gap-2">
+            <a href="/public/group/{{ current_group.id }}" target="_blank" class="px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 flex items-center gap-1.5 transition-all shadow-xs">
+                <i data-lucide="share-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                <span>Ссылка для родителей</span>
+            </a>
+            <select onchange="window.location.href='/rating?group_id=' + this.value" class="px-4 py-2 bg-white border border-slate-200 rounded-2xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs">
+                {% for g in all_groups %}
+                <option value="{{ g.id }}" {% if g.id == current_group.id %}selected{% endif %}>
+                    {{ g.title }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- The 3D PODIUM CONTAINER (Exact match to Screen 4 in screenshot) -->
+    {% set p1 = current_group.participants[0] if current_group.participants | length > 0 else None %}
+    {% set p2 = current_group.participants[1] if current_group.participants | length > 1 else None %}
+    {% set p3 = current_group.participants[2] if current_group.participants | length > 2 else None %}
+
+    <div class="bg-gradient-to-b from-indigo-50/70 via-white to-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm relative overflow-hidden">
+        
+        <!-- Podium Stage -->
+        <div class="flex items-end justify-center gap-2 sm:gap-6 pt-20 pb-2 max-w-lg mx-auto select-none">
+            
+            <!-- 2nd Place (Silver - Left) -->
+            {% if p2 %}
+            <div class="flex-1 flex flex-col items-center">
+                <div class="text-xl mb-1 filter drop-shadow">🥈</div>
+                <!-- Avatar with silver border -->
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-slate-100 border-4 border-slate-300 flex items-center justify-center text-2xl sm:text-3xl shadow-md">
+                    {{ p2.avatar or '🐼' }}
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 mt-1.5 truncate max-w-[90px]">{{ p2.name }}</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-black text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full mt-1">
+                    <span class="text-amber-500">⭐</span> {{ "{:,.0f}".format(p2.score) }}
+                </span>
+
+                <!-- Pedestal 2 -->
+                <div class="w-full h-24 sm:h-28 pedestal-2 rounded-t-2xl mt-2.5 flex items-center justify-center font-black text-3xl text-slate-700 shadow-md">
+                    2
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 1st Place (Gold - Center, Tallest) -->
+            {% if p1 %}
+            <div class="flex-1 flex flex-col items-center -mt-10 z-10">
+                <!-- Golden Crown -->
+                <div class="text-2xl sm:text-3xl mb-1 filter drop-shadow">👑</div>
+                <!-- Avatar with gold glowing border -->
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-amber-50 border-4 border-amber-400 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shadow-amber-400/30">
+                    {{ p1.avatar or '👩' }}
+                </div>
+                <span class="text-sm sm:text-base font-black text-slate-900 mt-1.5 truncate max-w-[110px]">{{ p1.name }}</span>
+                <span class="inline-flex items-center gap-1 text-xs sm:text-sm font-black text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full mt-1 shadow-xs border border-amber-300">
+                    <span class="text-amber-500">⭐</span> {{ "{:,.0f}".format(p1.score) }}
+                </span>
+
+                <!-- Pedestal 1 -->
+                <div class="w-full h-32 sm:h-38 pedestal-1 rounded-t-2xl mt-2.5 flex items-center justify-center font-black text-4xl text-amber-950 shadow-lg">
+                    1
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 3rd Place (Bronze - Right) -->
+            {% if p3 %}
+            <div class="flex-1 flex flex-col items-center">
+                <div class="text-xl mb-1 filter drop-shadow">🥉</div>
+                <!-- Avatar with bronze border -->
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-orange-50 border-4 border-orange-300 flex items-center justify-center text-2xl sm:text-3xl shadow-md">
+                    {{ p3.avatar or '🦊' }}
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-800 mt-1.5 truncate max-w-[90px]">{{ p3.name }}</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-black text-orange-900 bg-orange-100 px-2 py-0.5 rounded-full mt-1">
+                    <span class="text-amber-500">⭐</span> {{ "{:,.0f}".format(p3.score) }}
+                </span>
+
+                <!-- Pedestal 3 -->
+                <div class="w-full h-18 sm:h-20 pedestal-3 rounded-t-2xl mt-2.5 flex items-center justify-center font-black text-2xl text-orange-950 shadow-md">
+                    3
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+            {% if p3 %}
+            <div class="flex-1 flex flex-col items-center">
+                <div class="text-xl mb-1 filter drop-shadow">🥉</div>
+                <!-- Avatar with bronze border -->
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-orange-50 border-4 border-orange-300 flex items-center justify-center text-3xl sm:text-4xl shadow-md">
+                    {{ p3.avatar or '🦊' }}
+                </div>
+                <span class="text-sm font-extrabold text-slate-800 mt-2 truncate max-w-[100px]">{{ p3.name }}</span>
+                <span class="inline-flex items-center gap-1 text-xs font-black text-orange-900 bg-orange-100 px-2 py-0.5 rounded-full mt-1">
+                    <span class="text-amber-500">⭐</span> {{ "{:,.0f}".format(p3.score) }}
+                </span>
+
+                <!-- Pedestal 3 -->
+                <div class="w-full h-20 sm:h-24 pedestal-3 rounded-t-2xl mt-3 flex items-center justify-center font-black text-2xl sm:text-3xl text-orange-950 shadow-md">
+                    3
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- Ranked List below podium (4th, 5th, etc.) -->
+    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6 space-y-2.5">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Остальные места</h3>
+        
+        {% for p in current_group.participants[3:] %}
+        <div class="flex items-center justify-between p-3.5 rounded-2xl hover:bg-slate-50 border border-slate-100 transition-colors">
+            <div class="flex items-center gap-3.5">
+                <span class="w-6 text-center font-black text-slate-400 text-xs">#{{ loop.index + 3 }}</span>
+                <div class="w-8 h-8 rounded-xl border flex items-center justify-center text-lg shrink-0 shadow-xs
+                     {% if p.avatar_bg == 'purple' %}bg-purple-100 border-purple-200 text-purple-700
+                     {% elif p.avatar_bg == 'emerald' %}bg-emerald-100 border-emerald-200 text-emerald-700
+                     {% elif p.avatar_bg == 'amber' %}bg-amber-100 border-amber-200 text-amber-800
+                     {% elif p.avatar_bg == 'rose' %}bg-rose-100 border-rose-200 text-rose-700
+                     {% elif p.avatar_bg == 'orange' %}bg-orange-100 border-orange-200 text-orange-800
+                     {% elif p.avatar_bg == 'pink' %}bg-pink-100 border-pink-200 text-pink-700
+                     {% elif p.avatar_bg == 'indigo' %}bg-indigo-100 border-indigo-200 text-indigo-700
+                     {% elif p.avatar_bg == 'teal' %}bg-teal-100 border-teal-200 text-teal-800
+                     {% elif p.avatar_bg == 'dark' %}bg-slate-900 border-slate-700 text-white shadow-inner
+                     {% elif p.avatar_bg == 'gradient' %}bg-gradient-to-tr from-amber-200 via-rose-200 to-indigo-200 border-indigo-200
+                     {% else %}bg-sky-100 border-sky-200 text-sky-800
+                     {% endif %}">
+                    {{ p.avatar or '👤' }}
+                </div>
+                <span class="font-bold text-slate-900 text-sm">{{ p.name }}</span>
+            </div>
+
+            <div class="text-right">
+                <span class="inline-flex items-center gap-1 font-black text-slate-900 text-sm">
+                    <span class="text-amber-500">⭐</span>
+                    <span>{{ "{:,.0f}".format(p.score) }}</span>
+                </span>
+            </div>
+        </div>
+        {% else %}
+        {% if current_group.participants | length <= 3 %}
+        <p class="text-xs text-slate-400 text-center py-4">Все участники группы находятся на пьедестале!</p>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

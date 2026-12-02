@@ -1,0 +1,641 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'groups' %}
+
+{% block title %}Мои группы - Score Leader{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2">
+    <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-600"></i>
+    <span class="text-sm font-bold text-slate-800" data-i18n="nav_groups">Мои группы</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6">
+    
+    <!-- Title & Stats Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900 tracking-tight" data-i18n="groups_title">
+                Мои группы
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5" data-i18n="groups_subtitle">
+                Выберите группу для выставления баллов или просмотра рейтинга
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100">
+                <span data-i18n="groups_total">Всего групп:</span> <strong id="total-groups-count">{{ groups | length }}</strong>
+            </span>
+            <button onclick="openCreateGroupModal()" class="inline-flex items-center gap-2 bg-[#5b4bf5] hover:bg-[#4a38e8] text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-md shadow-indigo-500/20 active:scale-95 transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span data-i18n="groups_new_btn">Новая группа</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Groups Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="groups-grid">
+        {% for g in groups %}
+        {% set theme = g.card_theme or 'blue' %}
+        <div class="relative rounded-3xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 card-theme-{{ theme }} group flex flex-col justify-between min-h-[185px] cursor-pointer"
+             id="card-group-{{ g.id }}"
+             onclick="window.location.href='/group/{{ g.id }}'">
+            
+            <!-- Ambient background layer & Watermark Group Title (Centered and not cut off) -->
+            <div class="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0 flex items-center justify-center select-none px-4 text-center">
+                <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-white/30 rounded-full blur-xl"></div>
+                <span class="card-watermark-title font-black text-2xl sm:text-3xl uppercase tracking-wider text-center select-none pointer-events-none transition-all duration-300 leading-tight max-w-[92%]"
+                      id="watermark-{{ g.id }}">
+                    {{ g.title }}
+                </span>
+            </div>
+
+            <!-- 3-dot Options Button in Top-Right Corner -->
+            <div class="absolute top-3.5 right-3.5 z-40" onclick="event.stopPropagation();">
+                <button type="button" 
+                        onclick="toggleGroupMenu('{{ g.id }}', event)" 
+                        title="Действия с группой"
+                        data-i18n-title="group_actions"
+                        class="w-8 h-8 rounded-xl bg-white/60 hover:bg-white text-slate-700 flex items-center justify-center shadow-xs hover:shadow-sm transition-all active:scale-95">
+                    <i data-lucide="more-horizontal" class="w-4.5 h-4.5"></i>
+                </button>
+
+                <!-- Dropdown Menu -->
+                <div id="group-menu-{{ g.id }}" 
+                     class="group-dropdown-menu absolute right-0 top-10 w-52 bg-white/95 backdrop-blur-xl rounded-2xl p-1.5 shadow-2xl border border-slate-200/90 hidden z-50 text-xs font-bold space-y-1">
+                    
+                    <!-- 1. Edit Group -->
+                    <button type="button" 
+                            onclick="openEditGroupModal('{{ g.id }}', '{{ g.title | escape }}', '{{ g.description or '' | escape }}', '{{ g.card_theme or 'blue' }}', '{{ g.icon or 'trophy' }}', '{{ g.metric_name or 'Звезды' }}', '{{ g.metric_unit or '⭐' }}')"
+                            class="w-full text-left px-3 py-2 rounded-xl text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-indigo-500"></i>
+                        <span data-i18n="menu_edit_group">Редактировать группу</span>
+                    </button>
+
+                    <!-- 2. Duplicate Group -->
+                    <button type="button" 
+                            onclick="openDuplicateGroupModal('{{ g.id }}', '{{ g.title | escape }}')"
+                            class="w-full text-left px-3 py-2 rounded-xl text-slate-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="copy" class="w-4 h-4 text-amber-500"></i>
+                        <span data-i18n="menu_dup_group">Дублировать группу</span>
+                    </button>
+
+                    <!-- 3. Share / QR Code for Group -->
+                    <button type="button" 
+                            onclick="openPublishModal(currentPublicUrl + '/public/group/{{ g.id }}', 'Рейтинг группы «{{ g.title | escape }}»')"
+                            class="w-full text-left px-3 py-2 rounded-xl text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i>
+                        <span data-i18n="menu_share_group">Поделиться группой / QR-код</span>
+                    </button>
+
+                    <div class="h-px bg-slate-100 my-1"></div>
+
+                    <!-- 4. Delete Group -->
+                    <button type="button" 
+                            onclick="confirmDeleteGroup('{{ g.id }}', '{{ g.title | escape }}')"
+                            class="w-full text-left px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4 text-rose-500"></i>
+                        <span data-i18n="menu_del_group">Удалить группу</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card Centered Title & Student Count -->
+            <div class="relative z-20 text-center px-7 pt-2 pb-1 flex flex-col items-center">
+                <h3 class="text-base sm:text-lg font-black text-slate-900 group-hover:text-indigo-900 transition-colors leading-snug break-words max-w-full text-center" id="title-{{ g.id }}">
+                    {{ g.title }}
+                </h3>
+                <div class="flex items-center justify-center gap-1.5 mt-1.5 text-xs text-slate-600 font-bold">
+                    <i data-lucide="users" class="w-3.5 h-3.5 shrink-0 text-slate-500"></i>
+                    <span id="count-{{ g.id }}"><span class="count-num">{{ g.participant_count }}</span> <span data-i18n="groups_students_count">учеников</span></span>
+                </div>
+            </div>
+
+            <!-- Card Bottom: Illustration & Quick Enter -->
+            <div class="mt-4 pt-2 flex items-end justify-between relative z-10">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800 bg-white/80 backdrop-blur-sm px-3 py-1.5 rounded-xl shadow-xs border border-white/90 group-hover:bg-white group-hover:shadow-sm transition-all">
+                        <span data-i18n="groups_open_btn">Открыть группу</span>
+                        <i data-lucide="arrow-right" class="w-3 h-3 group-hover:translate-x-0.5 transition-transform"></i>
+                    </span>
+                </div>
+
+                <!-- Themed Illustration Icon -->
+                <div class="text-4xl sm:text-5xl transform group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300 select-none drop-shadow-sm" id="icon-{{ g.id }}">
+                    {% if g.icon == 'bus' %}
+                        🚌
+                    {% elif g.icon == 'headphones' %}
+                        🎧
+                    {% elif g.icon == 'palm' %}
+                        🏝️
+                    {% elif g.icon == 'book' %}
+                        📖
+                    {% elif g.icon == 'big_ben' %}
+                        🏛️
+                    {% elif g.icon == 'star' %}
+                        ⭐
+                    {% elif g.icon == 'rocket' %}
+                        🚀
+                    {% elif g.icon == 'gamepad' %}
+                        🎮
+                    {% elif g.icon == 'crown' %}
+                        👑
+                    {% elif 'a1' in g.id or 'A1' in g.title %}
+                        🏛️
+                    {% elif 'a2' in g.id or 'A2' in g.title %}
+                        🚌
+                    {% elif 'speaking' in g.id or 'разговор' in g.title|lower %}
+                        🎧
+                    {% elif 'summer' in g.id or 'летн' in g.title|lower %}
+                        🏝️
+                    {% elif 'exam' in g.id or 'экзам' in g.title|lower %}
+                        📖
+                    {% else %}
+                        🏆
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- "+ Создать группу" placeholder card -->
+        <div onclick="openCreateGroupModal()" class="rounded-3xl border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-white/60 hover:bg-white p-5 flex flex-col items-center justify-center text-center gap-2 cursor-pointer transition-all min-h-[185px] group shadow-xs">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 group-hover:bg-indigo-600 text-indigo-600 group-hover:text-white flex items-center justify-center transition-all shadow-sm">
+                <i data-lucide="plus" class="w-6 h-6"></i>
+            </div>
+            <span class="text-sm font-bold text-slate-800 group-hover:text-indigo-600 transition-colors" data-i18n="groups_create_new_card">
+                Создать новую группу
+            </span>
+            <span class="text-[11px] text-slate-400" data-i18n="groups_create_new_sub">
+                Добавить класс или курс
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL: EDIT GROUP (Редактирование группы) -->
+<!-- ======================================================== -->
+<div id="modal-edit-group" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-indigo-600">
+                <i data-lucide="edit-3" class="w-5 h-5"></i>
+                <h3 class="text-base font-black text-slate-900" data-i18n="modal_edit_group_title">Редактирование группы</h3>
+            </div>
+            <button onclick="closeEditGroupModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form onsubmit="submitEditGroup(event)" class="space-y-4">
+            <input type="hidden" id="edit-group-id">
+
+            <!-- Title -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_group_name">Название группы</label>
+                <input type="text" id="edit-group-title" required placeholder="Например: Английский A1" data-i18n-placeholder="modal_group_name_ph"
+                       class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Description -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_group_desc">Описание / Уровень (необязательно)</label>
+                <input type="text" id="edit-group-description" placeholder="Например: 12 участников • Группа начального уровня" data-i18n-placeholder="modal_group_desc_ph"
+                       class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Card Theme Palette -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span data-i18n="modal_group_card_color">Цвет карточки группы</span>
+                    <span id="selected-theme-label" class="text-[11px] font-bold text-indigo-600">Голубой</span>
+                </label>
+                <input type="hidden" id="edit-group-theme" value="blue">
+                <div class="grid grid-cols-5 gap-2 p-2 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <button type="button" onclick="setEditTheme('blue', 'Голубой')" class="edit-theme-btn p-2 rounded-xl border-2 text-[10px] font-bold flex flex-col items-center gap-1 bg-sky-100 border-sky-300 text-sky-900 transition-all" data-theme="blue">
+                        <span class="w-4 h-4 rounded-full bg-sky-400"></span>
+                        <span data-i18n="color_blue">Голубой</span>
+                    </button>
+                    <button type="button" onclick="setEditTheme('pink', 'Розовый')" class="edit-theme-btn p-2 rounded-xl border-2 text-[10px] font-bold flex flex-col items-center gap-1 bg-rose-100 border-rose-200 text-rose-900 transition-all" data-theme="pink">
+                        <span class="w-4 h-4 rounded-full bg-rose-400"></span>
+                        <span data-i18n="color_pink">Розовый</span>
+                    </button>
+                    <button type="button" onclick="setEditTheme('mint', 'Мятный')" class="edit-theme-btn p-2 rounded-xl border-2 text-[10px] font-bold flex flex-col items-center gap-1 bg-emerald-100 border-emerald-200 text-emerald-900 transition-all" data-theme="mint">
+                        <span class="w-4 h-4 rounded-full bg-emerald-400"></span>
+                        <span data-i18n="color_mint">Мятный</span>
+                    </button>
+                    <button type="button" onclick="setEditTheme('amber', 'Золотой')" class="edit-theme-btn p-2 rounded-xl border-2 text-[10px] font-bold flex flex-col items-center gap-1 bg-amber-100 border-amber-200 text-amber-900 transition-all" data-theme="amber">
+                        <span class="w-4 h-4 rounded-full bg-amber-400"></span>
+                        <span data-i18n="color_amber">Золотой</span>
+                    </button>
+                    <button type="button" onclick="setEditTheme('purple', 'Лаванда')" class="edit-theme-btn p-2 rounded-xl border-2 text-[10px] font-bold flex flex-col items-center gap-1 bg-purple-100 border-purple-200 text-purple-900 transition-all" data-theme="purple">
+                        <span class="w-4 h-4 rounded-full bg-purple-400"></span>
+                        <span data-i18n="color_purple">Лаванда</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card Illustration Icon -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span data-i18n="modal_group_icon">Иконка карточки</span>
+                    <span id="selected-icon-preview" class="text-xl">🏆</span>
+                </label>
+                <input type="hidden" id="edit-group-icon" value="trophy">
+                <div class="grid grid-cols-5 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-2xl text-center">
+                    {% set icon_options = [
+                        ('trophy', '🏆', 'Кубок'),
+                        ('big_ben', '🏛️', 'Биг-Бен'),
+                        ('bus', '🚌', 'Автобус'),
+                        ('headphones', '🎧', 'Наушники'),
+                        ('palm', '🏝️', 'Пальма'),
+                        ('book', '📖', 'Книга'),
+                        ('star', '⭐', 'Звезда'),
+                        ('rocket', '🚀', 'Ракета'),
+                        ('gamepad', '🎮', 'Игры'),
+                        ('crown', '👑', 'Корона')
+                    ] %}
+                    {% for ik, emo, lbl in icon_options %}
+                    <button type="button" onclick="setEditIcon('{{ ik }}', '{{ emo }}')" 
+                            class="edit-icon-btn p-2 rounded-xl border text-xl flex flex-col items-center justify-center hover:bg-white hover:scale-105 transition-all shadow-xs" 
+                            data-icon="{{ ik }}">
+                        <span>{{ emo }}</span>
+                        <span class="text-[9px] font-bold text-slate-500 mt-0.5 truncate max-w-[45px]">{{ lbl }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Metric Name & Unit -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_metric_name">Название баллов</label>
+                    <input type="text" id="edit-group-metric-name" value="Звезды" required
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_metric_unit">Символ / Единица</label>
+                    <input type="text" id="edit-group-metric-unit" value="⭐" required
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-center text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeEditGroupModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600" data-i18n="btn_cancel">
+                    Отмена
+                </button>
+                <button type="submit" class="px-5 py-2 bg-[#5b4bf5] hover:bg-[#4a38e8] text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-500/20 active:scale-95 transition-all" data-i18n="btn_save_changes">
+                    Сохранить изменения
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL: DUPLICATE GROUP (Дублирование группы) -->
+<!-- ======================================================== -->
+<div id="modal-duplicate-group" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-amber-600">
+                <i data-lucide="copy" class="w-5 h-5"></i>
+                <h3 class="text-base font-black text-slate-900" data-i18n="modal_dup_title">Дублировать группу</h3>
+            </div>
+            <button onclick="closeDuplicateGroupModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form onsubmit="submitDuplicateGroup(event)" class="space-y-4">
+            <input type="hidden" id="dup-source-id">
+
+            <div class="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-2xl text-xs text-amber-950">
+                <span class="font-extrabold block mb-0.5" data-i18n="modal_dup_info">📋 Создание точной копии:</span>
+                <span data-i18n="modal_dup_desc">Будет создана новая независимая группа со всеми настройками оформления и участниками.</span>
+            </div>
+
+            <!-- New Group Title -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="modal_dup_name_label">Название новой группы</label>
+                <input type="text" id="dup-group-title" required
+                       class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+
+            <!-- Options -->
+            <div class="space-y-2.5 pt-1">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" id="dup-include-participants" checked class="w-4 h-4 text-indigo-600 rounded-md border-slate-300 focus:ring-indigo-500">
+                    <span class="text-xs font-bold text-slate-700" data-i18n="modal_dup_copy_students">Скопировать список учеников и их аватары</span>
+                </label>
+
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                    <input type="checkbox" id="dup-reset-scores" checked class="w-4 h-4 text-indigo-600 rounded-md border-slate-300 focus:ring-indigo-500">
+                    <span class="text-xs font-bold text-slate-700" data-i18n="modal_dup_reset_scores">Сбросить баллы учеников в 0 (для нового триместра)</span>
+                </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                <button type="button" onclick="closeDuplicateGroupModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600" data-i18n="btn_cancel">
+                    Отмена
+                </button>
+                <button type="submit" class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span data-i18n="btn_create_copy">Создать копию</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL: DELETE GROUP (Удаление группы) -->
+<!-- ======================================================== -->
+<div id="modal-delete-group" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+        <input type="hidden" id="del-group-id">
+        
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-2xl shadow-xs mb-3">
+            <i data-lucide="trash-2" class="w-7 h-7"></i>
+        </div>
+
+        <h3 class="text-base font-black text-slate-900 mb-1" data-i18n="modal_del_title">Удалить группу?</h3>
+        <p class="text-xs text-slate-500 mb-2">
+            <span data-i18n="modal_del_confirm_prefix">Вы уверены, что хотите удалить группу </span><span id="del-group-title-label" class="font-extrabold text-slate-900">«»</span>?
+        </p>
+        <p class="text-[11px] text-rose-600 bg-rose-50/70 border border-rose-200/80 p-2.5 rounded-xl font-bold mb-4" data-i18n="modal_del_warn">
+            ⚠️ Все ученики, баллы и история начислений этой группы будут безвозвратно удалены.
+        </p>
+
+        <div class="flex items-center justify-center gap-2">
+            <button type="button" onclick="closeDeleteGroupModal()" class="px-4 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600 flex-1" data-i18n="btn_cancel">
+                Отмена
+            </button>
+            <button type="button" onclick="executeDeleteGroup()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/20 flex-1 active:scale-95 transition-all" data-i18n="btn_delete_confirm">
+                Удалить
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- FLOATING TOAST NOTIFICATION -->
+<div id="toast-notify" class="fixed bottom-6 right-6 bg-slate-900/90 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">Действие выполнено</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toast Notification helper
+    function showToast(text, icon = '✨') {
+        const toast = document.getElementById('toast-notify');
+        if (!toast) return;
+        document.getElementById('toast-icon').innerText = icon;
+        document.getElementById('toast-text').innerText = text;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(window.__toastTimeout);
+        window.__toastTimeout = setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2400);
+    }
+
+    // Toggle 3-dot dropdown menu
+    function toggleGroupMenu(groupId, event) {
+        if (event) event.stopPropagation();
+        const menu = document.getElementById('group-menu-' + groupId);
+        const card = document.getElementById('card-group-' + groupId);
+        const isOpen = menu && !menu.classList.contains('hidden');
+
+        // Close all open menus first
+        closeAllGroupMenus();
+
+        if (!isOpen && menu) {
+            menu.classList.remove('hidden');
+            if (card) card.classList.add('z-40');
+        }
+    }
+
+    function closeAllGroupMenus() {
+        document.querySelectorAll('.group-dropdown-menu').forEach(m => m.classList.add('hidden'));
+        document.querySelectorAll('[id^="card-group-"]').forEach(c => c.classList.remove('z-40'));
+    }
+
+    // Close menus on outside click or Esc
+    window.addEventListener('click', closeAllGroupMenus);
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAllGroupMenus();
+            closeEditGroupModal();
+            closeDuplicateGroupModal();
+            closeDeleteGroupModal();
+        }
+    });
+
+    // -----------------------------------------------------------------
+    // 1. EDIT GROUP MODAL
+    // -----------------------------------------------------------------
+    const THEME_LABELS = {
+        'blue': 'Голубой',
+        'pink': 'Розовый',
+        'mint': 'Мятный',
+        'amber': 'Золотой',
+        'purple': 'Лаванда'
+    };
+
+    const ICON_EMOJIS = {
+        'trophy': '🏆', 'big_ben': '🏛️', 'bus': '🚌', 'headphones': '🎧',
+        'palm': '🏝️', 'book': '📖', 'star': '⭐', 'rocket': '🚀',
+        'gamepad': '🎮', 'crown': '👑'
+    };
+
+    function setEditTheme(themeKey, themeLabel) {
+        document.getElementById('edit-group-theme').value = themeKey;
+        document.getElementById('selected-theme-label').innerText = themeLabel || THEME_LABELS[themeKey] || 'Голубой';
+        document.querySelectorAll('.edit-theme-btn').forEach(btn => {
+            if (btn.getAttribute('data-theme') === themeKey) {
+                btn.classList.add('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            } else {
+                btn.classList.remove('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            }
+        });
+    }
+
+    function setEditIcon(iconKey, iconEmoji) {
+        document.getElementById('edit-group-icon').value = iconKey;
+        document.getElementById('selected-icon-preview').innerText = iconEmoji || ICON_EMOJIS[iconKey] || '🏆';
+        document.querySelectorAll('.edit-icon-btn').forEach(btn => {
+            if (btn.getAttribute('data-icon') === iconKey) {
+                btn.classList.add('ring-2', 'ring-indigo-600', 'border-indigo-600', 'bg-white', 'scale-105');
+            } else {
+                btn.classList.remove('ring-2', 'ring-indigo-600', 'border-indigo-600', 'bg-white', 'scale-105');
+            }
+        });
+    }
+
+    function openEditGroupModal(groupId, title, description, theme, icon, metricName, metricUnit) {
+        closeAllGroupMenus();
+        document.getElementById('edit-group-id').value = groupId;
+        document.getElementById('edit-group-title').value = title;
+        document.getElementById('edit-group-description').value = description || '';
+        document.getElementById('edit-group-metric-name').value = metricName || 'Звезды';
+        document.getElementById('edit-group-metric-unit').value = metricUnit || '⭐';
+
+        setEditTheme(theme || 'blue', THEME_LABELS[theme] || 'Голубой');
+        setEditIcon(icon || 'trophy', ICON_EMOJIS[icon] || '🏆');
+
+        document.getElementById('modal-edit-group').classList.remove('hidden');
+    }
+
+    function closeEditGroupModal() {
+        document.getElementById('modal-edit-group').classList.add('hidden');
+    }
+
+    async function submitEditGroup(e) {
+        e.preventDefault();
+        const groupId = document.getElementById('edit-group-id').value;
+        const title = document.getElementById('edit-group-title').value.trim();
+        const description = document.getElementById('edit-group-description').value.trim();
+        const card_theme = document.getElementById('edit-group-theme').value;
+        const icon = document.getElementById('edit-group-icon').value;
+        const metric_name = document.getElementById('edit-group-metric-name').value.trim();
+        const metric_unit = document.getElementById('edit-group-metric-unit').value.trim();
+
+        closeEditGroupModal();
+        showToast('Сохранение изменений...', '⏳');
+
+        try {
+            const res = await fetch(`/api/groups/${groupId}/edit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description, card_theme, icon, metric_name, metric_unit })
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                showToast(`Группа «${title}» успешно обновлена!`, '✏️');
+                // Instant update in current view
+                const titleElem = document.getElementById('title-' + groupId);
+                if (titleElem) titleElem.innerText = title;
+                const wmElem = document.getElementById('watermark-' + groupId);
+                if (wmElem) wmElem.innerText = title;
+                const iconElem = document.getElementById('icon-' + groupId);
+                if (iconElem) iconElem.innerText = ICON_EMOJIS[icon] || '🏆';
+                const card = document.getElementById('card-group-' + groupId);
+                if (card) {
+                    card.className = card.className.replace(/\bcard-theme-\S+/g, '') + ' card-theme-' + card_theme;
+                }
+            } else {
+                alert('Ошибка при обновлении группы');
+            }
+        } catch(err) {
+            console.error('Edit group error:', err);
+            alert('Ошибка при сохранении: ' + err);
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // 2. DUPLICATE GROUP MODAL
+    // -----------------------------------------------------------------
+    function openDuplicateGroupModal(groupId, title) {
+        closeAllGroupMenus();
+        document.getElementById('dup-source-id').value = groupId;
+        document.getElementById('dup-group-title').value = title + ' (Копия)';
+        document.getElementById('dup-include-participants').checked = true;
+        document.getElementById('dup-reset-scores').checked = true;
+
+        document.getElementById('modal-duplicate-group').classList.remove('hidden');
+    }
+
+    function closeDuplicateGroupModal() {
+        document.getElementById('modal-duplicate-group').classList.add('hidden');
+    }
+
+    async function submitDuplicateGroup(e) {
+        e.preventDefault();
+        const groupId = document.getElementById('dup-source-id').value;
+        const title = document.getElementById('dup-group-title').value.trim();
+        const include_participants = document.getElementById('dup-include-participants').checked;
+        const reset_scores = document.getElementById('dup-reset-scores').checked;
+
+        closeDuplicateGroupModal();
+        showToast('Создание копии группы...', '⏳');
+
+        try {
+            const res = await fetch(`/api/groups/${groupId}/duplicate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, include_participants, reset_scores })
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                showToast(`Копия «${title}» успешно создана!`, '📋');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 800);
+            } else {
+                alert('Не удалось дублировать группу');
+            }
+        } catch(err) {
+            console.error('Duplicate group error:', err);
+            alert('Ошибка при дублировании: ' + err);
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // 3. DELETE GROUP MODAL
+    // -----------------------------------------------------------------
+    function confirmDeleteGroup(groupId, title) {
+        closeAllGroupMenus();
+        document.getElementById('del-group-id').value = groupId;
+        document.getElementById('del-group-title-label').innerText = `«${title}»`;
+        document.getElementById('modal-delete-group').classList.remove('hidden');
+    }
+
+    function closeDeleteGroupModal() {
+        document.getElementById('modal-delete-group').classList.add('hidden');
+    }
+
+    async function executeDeleteGroup() {
+        const groupId = document.getElementById('del-group-id').value;
+        closeDeleteGroupModal();
+        showToast('Удаление группы...', '⏳');
+
+        try {
+            const res = await fetch(`/api/groups/${groupId}`, {
+                method: 'DELETE'
+            });
+            const data = await res.json();
+            if (data && data.success) {
+                showToast('Группа удалена', '🗑️');
+                const card = document.getElementById('card-group-' + groupId);
+                if (card) {
+                    card.style.transition = 'all 0.35s ease';
+                    card.style.transform = 'scale(0.85)';
+                    card.style.opacity = '0';
+                    setTimeout(() => {
+                        card.remove();
+                        const totalElem = document.getElementById('total-groups-count');
+                        if (totalElem) {
+                            const curr = parseInt(totalElem.innerText) || 1;
+                            totalElem.innerText = Math.max(0, curr - 1);
+                        }
+                    }, 350);
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                alert('Не удалось удалить группу');
+            }
+        } catch(err) {
+            console.error('Delete group error:', err);
+            alert('Ошибка при удалении: ' + err);
+        }
+    }
+</script>
+{% endblock %}

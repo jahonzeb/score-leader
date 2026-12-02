@@ -1,0 +1,263 @@
+/* Score Leader Custom Design System */
+
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --primary: #5b4bf5;
+    --primary-hover: #4a38e8;
+    --primary-light: #ede9fe;
+    --sidebar-bg: #1c1942;
+    --sidebar-active: #322b6d;
+    --bg-page: #f8f9fe;
+}
+
+body, button, input, select, textarea {
+    font-family: 'Montserrat', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.015em;
+}
+
+body {
+    background-color: var(--bg-page);
+    color: #1e293b;
+}
+
+/* Sidebar styling */
+.score-sidebar {
+    background-color: var(--sidebar-bg);
+}
+
+.score-nav-item {
+    transition: all 0.2s ease;
+    border-radius: 12px;
+}
+.score-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+.score-nav-item.active {
+    background-color: #382f7c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(91, 75, 245, 0.25);
+}
+
+/* Podium 3D Design */
+.podium-container {
+    perspective: 1000px;
+}
+
+.pedestal-1 {
+    background: linear-gradient(180deg, #ffd15c 0%, #f59e0b 100%);
+    box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+}
+.pedestal-2 {
+    background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+    box-shadow: 0 10px 25px -5px rgba(148, 163, 184, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.7);
+}
+.pedestal-3 {
+    background: linear-gradient(180deg, #fbb086 0%, #d97706 100%);
+    box-shadow: 0 10px 25px -5px rgba(217, 119, 6, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+}
+
+/* Group Cards Pastel Themes */
+.card-theme-blue {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    border: 1px solid #93c5fd;
+}
+.card-theme-pink {
+    background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%);
+    border: 1px solid #fca5a5;
+}
+.card-theme-mint {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    border: 1px solid #6ee7b7;
+}
+.card-theme-amber {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border: 1px solid #fcd34d;
+}
+.card-theme-purple {
+    background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    border: 1px solid #c4b5fd;
+}
+
+/* Card Watermark Background Title (Exact match to User Request) */
+.card-watermark-title {
+    color: rgba(30, 41, 59, 0.08);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    user-select: none;
+    pointer-events: none;
+    text-align: center;
+    white-space: normal;
+    word-break: break-word;
+    text-transform: uppercase;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-theme-blue .card-watermark-title { color: rgba(30, 58, 138, 0.10); }
+.card-theme-pink .card-watermark-title { color: rgba(159, 18, 57, 0.10); }
+.card-theme-mint .card-watermark-title { color: rgba(6, 78, 59, 0.10); }
+.card-theme-amber .card-watermark-title { color: rgba(146, 64, 14, 0.10); }
+.card-theme-purple .card-watermark-title { color: rgba(88, 28, 135, 0.10); }
+
+.group:hover .card-watermark-title {
+    opacity: 0.18;
+    transform: scale(1.03) translateY(-1px);
+}
+
+/* Touch increment buttons in students table */
+.btn-score-minus5 {
+    background-color: #ffe4e6;
+    color: #e11d48;
+}
+.btn-score-minus5:hover { background-color: #fecdd3; }
+
+.btn-score-minus1 {
+    background-color: #ffedd5;
+    color: #ea580c;
+}
+.btn-score-minus1:hover { background-color: #fed7aa; }
+
+.btn-score-plus1 {
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+.btn-score-plus1:hover { background-color: #bbf7d0; }
+
+.btn-score-plus5 {
+    background-color: #d1fae5;
+    color: #059669;
+}
+.btn-score-plus5:hover { background-color: #a7f3d0; }
+
+/* Score flash animation for + and - */
+@keyframes scorePulsePlus {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.18); filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.7)); }
+    100% { transform: scale(1); }
+}
+.score-pulse-plus {
+    animation: scorePulsePlus 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes scorePulseMinus {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.92); filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.7)); }
+    100% { transform: scale(1); }
+}
+.score-pulse-minus {
+    animation: scorePulseMinus 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Background themes for Classroom TV and Group Views */
+.bg-theme-sky_blue {
+    background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 40%, #e0f2fe 100%) !important;
+}
+.bg-theme-dark_space {
+    background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 50%, #090d16 100%) !important;
+    color: #f8fafc !important;
+}
+.bg-theme-dark_space .tv-glass-card {
+    background: rgba(30, 27, 75, 0.85) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #f8fafc !important;
+}
+.bg-theme-sunset {
+    background: linear-gradient(135deg, #ffedd5 0%, #fecdd3 50%, #fed7aa 100%) !important;
+}
+.bg-theme-emerald {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #a7f3d0 100%) !important;
+}
+.bg-theme-lavender {
+    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #ddd6fe 100%) !important;
+}
+.bg-theme-chalkboard {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+    color: #f1f5f9 !important;
+}
+
+/* Glassmorphism for classroom TV mode and Workspace panels */
+.tv-glass-card, .glass-panel {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06);
+}
+
+/* Workspace themes for Group Detail, TV, and Parent Views */
+.workspace-theme-sky_blue, .bg-workspace-sky_blue {
+    background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 35%, #e0f2fe 100%) !important;
+}
+.workspace-theme-dark_space, .bg-workspace-dark_space {
+    background: linear-gradient(180deg, #090d16 0%, #151336 50%, #0b0922 100%) !important;
+    color: #f1f5f9;
+}
+.workspace-theme-dark_space .glass-panel,
+.bg-workspace-dark_space .glass-panel,
+.workspace-theme-chalkboard .glass-panel,
+.bg-workspace-chalkboard .glass-panel {
+    background: rgba(23, 21, 54, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #f8fafc !important;
+    box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.5) !important;
+}
+.workspace-theme-dark_space .student-name-elem,
+.bg-workspace-dark_space .student-name-elem,
+.workspace-theme-chalkboard .student-name-elem,
+.bg-workspace-chalkboard .student-name-elem {
+    color: #ffffff !important;
+}
+.workspace-theme-dark_space .score-number,
+.bg-workspace-dark_space .score-number,
+.workspace-theme-chalkboard .score-number,
+.bg-workspace-chalkboard .score-number {
+    color: #ffffff !important;
+}
+.workspace-theme-dark_space thead tr,
+.bg-workspace-dark_space thead tr,
+.workspace-theme-chalkboard thead tr,
+.bg-workspace-chalkboard thead tr {
+    background-color: rgba(15, 23, 42, 0.7) !important;
+    color: #94a3b8 !important;
+}
+
+.workspace-theme-sunset, .bg-workspace-sunset {
+    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 45%, #fed7aa 100%) !important;
+}
+.workspace-theme-emerald, .bg-workspace-emerald {
+    background: linear-gradient(135deg, #f0fdf4 0%, #d1fae5 45%, #a7f3d0 100%) !important;
+}
+.workspace-theme-lavender, .bg-workspace-lavender {
+    background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 45%, #ddd6fe 100%) !important;
+}
+.workspace-theme-chalkboard, .bg-workspace-chalkboard {
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+    color: #f8fafc;
+}
+.workspace-theme-classic, .bg-workspace-classic {
+    background: #f8f9fe !important;
+}
+
+/* Individual Student Row Background Tints */
+.row-bg-default { }
+.row-bg-amber { background-color: rgba(254, 243, 199, 0.6) !important; border-left: 4px solid #f59e0b !important; }
+.row-bg-amber:hover { background-color: rgba(254, 243, 199, 0.85) !important; }
+
+.row-bg-sky { background-color: rgba(224, 242, 254, 0.6) !important; border-left: 4px solid #0284c7 !important; }
+.row-bg-sky:hover { background-color: rgba(224, 242, 254, 0.85) !important; }
+
+.row-bg-emerald { background-color: rgba(209, 250, 229, 0.6) !important; border-left: 4px solid #10b981 !important; }
+.row-bg-emerald:hover { background-color: rgba(209, 250, 229, 0.85) !important; }
+
+.row-bg-purple { background-color: rgba(237, 233, 254, 0.6) !important; border-left: 4px solid #8b5cf6 !important; }
+.row-bg-purple:hover { background-color: rgba(237, 233, 254, 0.85) !important; }
+
+.row-bg-rose { background-color: rgba(255, 228, 230, 0.6) !important; border-left: 4px solid #f43f5e !important; }
+.row-bg-rose:hover { background-color: rgba(255, 228, 230, 0.85) !important; }
+
+.row-bg-orange { background-color: rgba(255, 237, 213, 0.6) !important; border-left: 4px solid #f97316 !important; }
+.row-bg-orange:hover { background-color: rgba(255, 237, 213, 0.85) !important; }
+
+.row-bg-dark { background-color: rgba(15, 23, 42, 0.85) !important; color: #f8fafc !important; border-left: 4px solid #6366f1 !important; }
+.row-bg-dark:hover { background-color: rgba(15, 23, 42, 0.95) !important; }

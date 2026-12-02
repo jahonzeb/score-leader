@@ -1,0 +1,712 @@
+{% extends "base.html" %}
+
+{% block title %}{{ board.title }} - Live Leaderboard{% endblock %}
+
+{% block head %}
+<style>
+    /* Theme variations */
+    body.theme-dark_slate {
+        background-color: #0b1120;
+        color: #f8fafc;
+    }
+    body.theme-dark_slate header, body.theme-dark_slate footer {
+        background-color: #0f172a;
+        border-color: #1e293b;
+        color: #94a3b8;
+    }
+    body.theme-dark_slate .card-bg {
+        background-color: #1e293b;
+        border-color: #334155;
+        color: #f8fafc;
+    }
+    body.theme-dark_slate .item-row {
+        background-color: #1e293b;
+        border-color: #334155;
+    }
+    body.theme-dark_slate .item-row:hover {
+        background-color: #273549;
+    }
+
+    body.theme-emerald header {
+        background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+        color: white;
+    }
+    body.theme-emerald header a {
+        color: white;
+    }
+
+    body.theme-cyberpunk {
+        background-color: #09090b;
+        color: #f4f4f5;
+    }
+    body.theme-cyberpunk header {
+        background-color: #18181b;
+        border-color: #27272a;
+    }
+    body.theme-cyberpunk .item-row {
+        background-color: #18181b;
+        border-color: #06b6d4;
+        box-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+    }
+
+    /* Rank badges */
+    .rank-1 {
+        background: linear-gradient(135deg, #fbbf24, #d97706);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3);
+    }
+    .rank-2 {
+        background: linear-gradient(135deg, #94a3b8, #64748b);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(100, 116, 139, 0.3);
+    }
+    .rank-3 {
+        background: linear-gradient(135deg, #d97706, #b45309);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(180, 83, 9, 0.3);
+    }
+    
+    .score-flash {
+        animation: scoreHighlight 1.2s ease-out;
+    }
+    @keyframes scoreHighlight {
+        0% { transform: scale(1.08); background-color: #d1fae5; }
+        50% { transform: scale(1.03); background-color: #ecfdf5; }
+        100% { transform: scale(1); background-color: transparent; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    
+    <!-- Top Action Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    Live Sync
+                </span>
+                <span class="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+                    {{ board.board_type.replace('_', ' ') }}
+                </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1 flex items-center gap-3">
+                <span>{{ board.title }}</span>
+            </h1>
+            {% if board.description %}
+            <p class="text-sm text-slate-500 mt-0.5">{{ board.description }}</p>
+            {% endif %}
+        </div>
+
+        <!-- Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- TV Mode -->
+            <a href="/board/{{ board.id }}/tv" target="_blank"
+               class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm hover:shadow transition-all">
+                <i data-lucide="tv" class="w-4 h-4"></i>
+                <span>TV Режим</span>
+            </a>
+
+            <!-- Scorekeeper Link -->
+            <button onclick="openScorekeeperModal()"
+                    class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm hover:shadow transition-all">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                <span>Ссылка для судей / участников</span>
+            </button>
+
+            <!-- Add Participant -->
+            <button onclick="openAddModal()"
+                    class="inline-flex items-center gap-1.5 bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm hover:shadow transition-all">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Участник</span>
+            </button>
+
+            <!-- Settings -->
+            <button onclick="openSettingsModal()"
+                    class="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition-all">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Настройки</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Target Goal Bar (if configured) -->
+    {% if board.target_goal and board.target_goal > 0 %}
+    {% set total_score = board.participants | sum(attribute='score') %}
+    {% set percent = (total_score / board.target_goal * 100) | round(1) %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-6 card-bg">
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Прогресс общей цели</h3>
+                    <p class="text-xs text-slate-500">Суммарно набрано всеми участниками</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xl font-extrabold text-emerald-600" id="goal-total-text">
+                    {{ board.metric_unit if board.metric_unit in ['$', '€', '£'] else '' }}{{ "{:,.0f}".format(total_score) }}{{ (' ' + board.metric_unit) if board.metric_unit not in ['$', '€', '£'] else '' }}
+                </span>
+                <span class="text-xs text-slate-500 block">из {{ board.metric_unit if board.metric_unit in ['$', '€', '£'] else '' }}{{ "{:,.0f}".format(board.target_goal) }}{{ (' ' + board.metric_unit) if board.metric_unit not in ['$', '€', '£'] else '' }} ({{ percent }}%)</span>
+            </div>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/80">
+            <div id="goal-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-700"
+                 style="width: {{ [percent, 100] | min }}%;"></div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- View Mode Switcher -->
+    <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+            <button onclick="setViewMode('list')" id="btn-view-list" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-100 text-brand-800 transition-colors">
+                Список (Рейтинг)
+            </button>
+            <button onclick="setViewMode('cards')" id="btn-view-cards" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+                Карточки
+            </button>
+            {% if board.columns_config %}
+            <button onclick="setViewMode('matrix')" id="btn-view-matrix" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors">
+                Матрица раундов
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="text-xs text-slate-500">
+            Всего участников: <strong id="participant-count">{{ board.participants | length }}</strong>
+        </div>
+    </div>
+
+    <!-- 1. RANKED LIST VIEW -->
+    <div id="view-list" class="space-y-2.5">
+        {% for p in board.participants %}
+        <div class="item-row bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4"
+             id="participant-row-{{ p.id }}" data-id="{{ p.id }}" data-score="{{ p.score }}">
+            
+            <!-- Left: Rank & Avatar & Name -->
+            <div class="flex items-center gap-3.5 min-w-0">
+                <!-- Rank Shield/Circle -->
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 rank-badge rank-{{ loop.index if loop.index <= 3 else 'other' }} bg-slate-100 text-slate-700">
+                    {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+                </div>
+
+                <!-- Avatar -->
+                <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-lg shrink-0">
+                    {{ p.avatar or '👤' }}
+                </div>
+
+                <!-- Name & Team -->
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-slate-900 truncate flex items-center gap-2">
+                        <span>{{ p.name }}</span>
+                        {% if p.team %}
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                            {{ p.team }}
+                        </span>
+                        {% endif %}
+                    </h3>
+                    <p class="text-xs text-slate-400">#{{ loop.index }} в рейтинге</p>
+                </div>
+            </div>
+
+            <!-- Right: Stepper & Big Score -->
+            <div class="flex items-center gap-3 shrink-0">
+                <!-- Quick Stepper Chips (+1, +5, +10, -1) -->
+                <div class="hidden sm:flex items-center gap-1 bg-slate-50 border border-slate-200 p-1 rounded-xl">
+                    <button onclick="changeScore('{{ p.id }}', -1)" class="w-7 h-7 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold text-xs flex items-center justify-center transition-colors" title="-1">
+                        -1
+                    </button>
+                    <button onclick="changeScore('{{ p.id }}', 1)" class="w-7 h-7 rounded-lg hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 font-bold text-xs flex items-center justify-center transition-colors" title="+1">
+                        +1
+                    </button>
+                    <button onclick="changeScore('{{ p.id }}', 5)" class="px-2 h-7 rounded-lg hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 font-bold text-xs flex items-center justify-center transition-colors" title="+5">
+                        +5
+                    </button>
+                    <button onclick="changeScore('{{ p.id }}', 10)" class="px-2 h-7 rounded-lg hover:bg-emerald-50 hover:text-emerald-600 text-slate-700 font-bold text-xs flex items-center justify-center transition-colors" title="+10">
+                        +10
+                    </button>
+                </div>
+
+                <!-- Direct Clickable Score -->
+                <button onclick="promptExactScore('{{ p.id }}', '{{ p.name }}', {{ p.score }})" 
+                        class="text-right px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors group" title="Нажмите, чтобы ввести точное число">
+                    <span class="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-brand-600 tabular-nums transition-colors score-val" id="score-val-{{ p.id }}">
+                        {{ board.metric_unit if board.metric_unit in ['$', '€', '£'] else '' }}{{ "{:,.0f}".format(p.score) if p.score.is_integer() else p.score }}{{ (' ' + board.metric_unit) if board.metric_unit not in ['$', '€', '£'] else '' }}
+                    </span>
+                    <span class="block text-[10px] text-slate-400 group-hover:text-brand-500 font-medium">изменить</span>
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300">
+            <i data-lucide="users" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+            <h3 class="text-base font-bold text-slate-700">В таблице пока нет участников</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Нажмите кнопку ниже, чтобы добавить первого участника или загрузить список</p>
+            <button onclick="openAddModal()" class="inline-flex items-center gap-1.5 bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Добавить участника
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 2. CARD / PODIUM GRID VIEW -->
+    <div id="view-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 hidden">
+        {% for p in board.participants %}
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between" id="card-p-{{ p.id }}">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs rank-badge rank-{{ loop.index if loop.index <= 3 else 'other' }} bg-slate-100 text-slate-700">
+                        #{{ loop.index }}
+                    </span>
+                    <span class="text-2xl">{{ p.avatar or '👤' }}</span>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base truncate">{{ p.name }}</h3>
+                <p class="text-xs text-slate-400">{{ p.team or 'Участник' }}</p>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                    <span class="text-xs text-slate-400 block">{{ board.metric_name }}</span>
+                    <span class="text-2xl font-black text-brand-700 tabular-nums" id="card-score-{{ p.id }}">
+                        {{ p.score }}
+                    </span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="changeScore('{{ p.id }}', -1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-600 font-bold text-sm">-1</button>
+                    <button onclick="changeScore('{{ p.id }}', 1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-sm">+1</button>
+                    <button onclick="changeScore('{{ p.id }}', 5)" class="px-2 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-xs">+5</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 3. MATRIX / SCORESHEET VIEW -->
+    {% if board.columns_config %}
+    <div id="view-matrix" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto hidden">
+        <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <tr>
+                    <th class="py-3 px-4">#</th>
+                    <th class="py-3 px-4">Участник</th>
+                    {% for col in board.columns_config %}
+                    <th class="py-3 px-3 text-center">{{ col }}</th>
+                    {% endfor %}
+                    <th class="py-3 px-4 text-right text-brand-700 font-extrabold">Итого</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for p in board.participants %}
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-3 px-4 font-bold text-slate-400">{{ loop.index }}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 flex items-center gap-2">
+                        <span>{{ p.avatar or '👤' }}</span>
+                        <span>{{ p.name }}</span>
+                    </td>
+                    {% for col in board.columns_config %}
+                    {% set val = p.breakdown.get(col, 0) %}
+                    <td class="py-3 px-3 text-center">
+                        <button onclick="promptColumnScore('{{ p.id }}', '{{ col }}', {{ val }})"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-50 hover:text-brand-700 font-mono text-xs font-semibold transition-colors">
+                            {{ val }}
+                        </button>
+                    </td>
+                    {% endfor %}
+                    <td class="py-3 px-4 text-right font-black text-brand-700 text-base tabular-nums">
+                        {{ p.score }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- Live Activity Log -->
+    <div class="mt-10 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-brand-600"></i>
+            <span>История изменений в реальном времени</span>
+        </h3>
+        <div id="activity-list" class="space-y-2 max-h-48 overflow-y-auto text-xs text-slate-500 divide-y divide-slate-100">
+            {% for log in board.activity_log %}
+            <div class="pt-2 flex items-center justify-between">
+                <span>{{ log.message }}</span>
+                <span class="text-[10px] text-slate-400 font-mono">{{ log.timestamp[11:19] }} UTC</span>
+            </div>
+            {% else %}
+            <p class="text-slate-400 text-xs italic">Пока нет записей в журнале</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD PARTICIPANT -->
+<div id="modal-add" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Добавить участника</h3>
+            <button onclick="closeModal('modal-add')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form onsubmit="submitAddParticipant(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Имя или Название команды</label>
+                <input type="text" id="add-name" required placeholder="Например: Иван Петров" class="w-full px-3 py-2 border rounded-xl text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Команда / Отдел</label>
+                    <input type="text" id="add-team" placeholder="Например: Отдел продаж" class="w-full px-3 py-2 border rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Иконка / Эмодзи</label>
+                    <input type="text" id="add-avatar" value="🚀" placeholder="🚀, 🦁, ⚡" class="w-full px-3 py-2 border rounded-xl text-sm text-center">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Начальный счет</label>
+                <input type="number" step="any" id="add-score" value="0" class="w-full px-3 py-2 border rounded-xl text-sm">
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-add')" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">Отмена</button>
+                <button type="submit" class="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">Добавить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: SCOREKEEPER SHARE LINK -->
+<div id="modal-scorekeeper" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2 text-emerald-600">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                <h3 class="text-lg font-bold text-slate-900">Ссылка для судей и участников</h3>
+            </div>
+            <button onclick="closeModal('modal-scorekeeper')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+            Поделитесь этой ссылкой с сотрудниками или судьями турнира. Они смогут мгновенно обновлять очки прямо со смартфона <strong>без авторизации</strong> и <strong>без доступа к настройкам доски</strong>!
+        </p>
+        
+        <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl flex items-center gap-2 mb-4">
+            <input type="text" readonly id="scorekeeper-url-input" class="bg-transparent text-xs text-slate-700 font-mono w-full focus:outline-none"
+                   value="{{ request.base_url }}board/{{ board.id }}/scorekeeper?token={{ board.scorekeeper_token }}">
+            <button onclick="copyScorekeeperUrl()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shrink-0">
+                Копировать
+            </button>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 flex justify-between items-center text-xs text-slate-500">
+            <span>Безопасный токен доступа</span>
+            <a href="/board/{{ board.id }}/scorekeeper?token={{ board.scorekeeper_token }}" target="_blank" class="text-brand-600 hover:underline font-bold">
+                Открыть в новой вкладке →
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: SETTINGS -->
+<div id="modal-settings" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Настройки доски</h3>
+            <button onclick="closeModal('modal-settings')" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <form onsubmit="submitUpdateSettings(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Название доски</label>
+                <input type="text" id="setting-title" value="{{ board.title }}" required class="w-full px-3 py-2 border rounded-xl text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Описание / правила</label>
+                <input type="text" id="setting-desc" value="{{ board.description }}" class="w-full px-3 py-2 border rounded-xl text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Единица (например, $ или pts)</label>
+                    <input type="text" id="setting-unit" value="{{ board.metric_unit }}" class="w-full px-3 py-2 border rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Целевой план (Goal)</label>
+                    <input type="number" step="any" id="setting-goal" value="{{ board.target_goal }}" class="w-full px-3 py-2 border rounded-xl text-sm">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Тема оформления</label>
+                <select id="setting-theme" class="w-full px-3 py-2 border rounded-xl text-sm bg-white">
+                    <option value="purple" {% if board.theme == 'purple' %}selected{% endif %}>Leaderboard Purple</option>
+                    <option value="dark_slate" {% if board.theme == 'dark_slate' %}selected{% endif %}>Dark TV Wallboard</option>
+                    <option value="emerald" {% if board.theme == 'emerald' %}selected{% endif %}>Emerald Green</option>
+                    <option value="cyberpunk" {% if board.theme == 'cyberpunk' %}selected{% endif %}>Cyberpunk Neon</option>
+                </select>
+            </div>
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <button type="button" onclick="confirmResetScores()" class="text-xs text-rose-600 hover:text-rose-700 font-bold">
+                    Сбросить все очки в 0
+                </button>
+                <button type="submit" class="px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold">
+                    Сохранить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const BOARD_ID = "{{ board.id }}";
+    const METRIC_UNIT = "{{ board.metric_unit }}";
+    const TARGET_GOAL = {{ board.target_goal or 0 }};
+    const CURRENT_THEME = "{{ board.theme }}";
+
+    // Set initial body theme
+    if (CURRENT_THEME && CURRENT_THEME !== 'purple') {
+        document.body.classList.add('theme-' + CURRENT_THEME);
+    }
+
+    // Web Audio Synthesizer for celebrations (Zero external audio assets required!)
+    function playDingSound() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+            osc.frequency.exponentialRampToValueAtTime(880.00, ctx.currentTime + 0.15); // A5
+            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        } catch(e){}
+    }
+
+    // Connect WebSocket
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/board/${BOARD_ID}`;
+    let socket = null;
+
+    function connectWebSocket() {
+        socket = new WebSocket(wsUrl);
+
+        socket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            handleRealtimeEvent(data);
+        };
+
+        socket.onclose = function() {
+            setTimeout(connectWebSocket, 2000);
+        };
+    }
+    connectWebSocket();
+
+    function handleRealtimeEvent(event) {
+        if (event.type === 'score_update') {
+            const p = event.data;
+            const row = document.getElementById('participant-row-' + p.id);
+            if (row) {
+                row.setAttribute('data-score', p.score);
+                const scoreElem = document.getElementById('score-val-' + p.id);
+                if (scoreElem) {
+                    const prefix = ['$', '€', '£'].includes(METRIC_UNIT) ? METRIC_UNIT : '';
+                    const suffix = !['$', '€', '£'].includes(METRIC_UNIT) ? ' ' + METRIC_UNIT : '';
+                    scoreElem.innerText = prefix + (Number.isInteger(p.score) ? p.score.toLocaleString() : p.score) + suffix;
+                    scoreElem.classList.remove('score-flash');
+                    void scoreElem.offsetWidth; // retrigger reflow
+                    scoreElem.classList.add('score-flash');
+                }
+                const cardScore = document.getElementById('card-score-' + p.id);
+                if (cardScore) cardScore.innerText = p.score;
+            }
+
+            // Play ding and sort rows
+            playDingSound();
+            sortRows();
+            updateGoalTotal();
+
+            // Add activity log entry
+            if (event.message) {
+                addLogItem(event.message);
+            }
+
+            // Check if top rank or confetti trigger
+            if (event.is_new_first) {
+                confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+            }
+        } else if (event.type === 'reload') {
+            window.location.reload();
+        }
+    }
+
+    function sortRows() {
+        const container = document.getElementById('view-list');
+        const rows = Array.from(container.querySelectorAll('.item-row'));
+        rows.sort((a, b) => {
+            const scoreA = parseFloat(a.getAttribute('data-score')) || 0;
+            const scoreB = parseFloat(b.getAttribute('data-score')) || 0;
+            return scoreB - scoreA;
+        });
+        rows.forEach((row, idx) => {
+            container.appendChild(row);
+            const badge = row.querySelector('.rank-badge');
+            if (badge) {
+                badge.className = 'w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 rank-badge rank-' + (idx < 3 ? (idx + 1) : 'other') + ' bg-slate-100 text-slate-700';
+                badge.innerText = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+            }
+        });
+    }
+
+    function updateGoalTotal() {
+        if (!TARGET_GOAL || TARGET_GOAL <= 0) return;
+        const rows = document.querySelectorAll('.item-row');
+        let sum = 0;
+        rows.forEach(r => sum += (parseFloat(r.getAttribute('data-score')) || 0));
+        const bar = document.getElementById('goal-progress-bar');
+        const text = document.getElementById('goal-total-text');
+        const pct = Math.min(100, (sum / TARGET_GOAL * 100)).toFixed(1);
+        if (bar) bar.style.width = pct + '%';
+        if (text) {
+            const prefix = ['$', '€', '£'].includes(METRIC_UNIT) ? METRIC_UNIT : '';
+            const suffix = !['$', '€', '£'].includes(METRIC_UNIT) ? ' ' + METRIC_UNIT : '';
+            text.innerText = prefix + sum.toLocaleString() + suffix;
+        }
+    }
+
+    function addLogItem(msg) {
+        const list = document.getElementById('activity-list');
+        const item = document.createElement('div');
+        item.className = 'pt-2 flex items-center justify-between text-brand-700 font-medium';
+        const now = new Date().toTimeString().split(' ')[0];
+        item.innerHTML = `<span>${msg}</span><span class="text-[10px] text-slate-400 font-mono">${now}</span>`;
+        list.insertBefore(item, list.firstChild);
+    }
+
+    // Score modification API calls
+    async function changeScore(participantId, delta) {
+        await fetch(`/api/boards/${BOARD_ID}/participants/${participantId}/score`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ delta: delta })
+        });
+    }
+
+    async function promptExactScore(participantId, name, currentScore) {
+        const val = prompt(`Введите точный новый счет для ${name}:`, currentScore);
+        if (val !== null && val !== '') {
+            const num = parseFloat(val);
+            if (!isNaN(num)) {
+                await fetch(`/api/boards/${BOARD_ID}/participants/${participantId}/score`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ exact_score: num })
+                });
+            }
+        }
+    }
+
+    async function promptColumnScore(participantId, colKey, currentVal) {
+        const val = prompt(`Введите значение для колонки "${colKey}":`, currentVal);
+        if (val !== null && val !== '') {
+            const num = parseFloat(val);
+            if (!isNaN(num)) {
+                await fetch(`/api/boards/${BOARD_ID}/participants/${participantId}/score`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ exact_score: num, column_key: colKey })
+                });
+            }
+        }
+    }
+
+    // Modal controls
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openAddModal() { openModal('modal-add'); }
+    function openScorekeeperModal() { openModal('modal-scorekeeper'); }
+    function openSettingsModal() { openModal('modal-settings'); }
+
+    function copyScorekeeperUrl() {
+        const input = document.getElementById('scorekeeper-url-input');
+        input.select();
+        navigator.clipboard.writeText(input.value);
+        alert('Ссылка на судейский пульт скопирована!');
+    }
+
+    async function submitAddParticipant(e) {
+        e.preventDefault();
+        const name = document.getElementById('add-name').value;
+        const team = document.getElementById('add-team').value;
+        const avatar = document.getElementById('add-avatar').value;
+        const score = parseFloat(document.getElementById('add-score').value) || 0;
+
+        await fetch(`/api/boards/${BOARD_ID}/participants`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, team, avatar, score })
+        });
+        window.location.reload();
+    }
+
+    async function submitUpdateSettings(e) {
+        e.preventDefault();
+        const title = document.getElementById('setting-title').value;
+        const description = document.getElementById('setting-desc').value;
+        const metric_unit = document.getElementById('setting-unit').value;
+        const target_goal = parseFloat(document.getElementById('setting-goal').value) || 0;
+        const theme = document.getElementById('setting-theme').value;
+
+        await fetch(`/api/boards/${BOARD_ID}/settings`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description, metric_unit, target_goal, theme, sort_direction: 'desc', metric_name: 'Points' })
+        });
+        window.location.reload();
+    }
+
+    async function confirmResetScores() {
+        if (confirm('Вы уверены, что хотите сбросить все очки до 0?')) {
+            await fetch(`/api/boards/${BOARD_ID}/reset`, { method: 'POST' });
+            window.location.reload();
+        }
+    }
+
+    function setViewMode(mode) {
+        document.getElementById('view-list').classList.add('hidden');
+        document.getElementById('view-cards').classList.add('hidden');
+        const matrix = document.getElementById('view-matrix');
+        if (matrix) matrix.classList.add('hidden');
+
+        document.getElementById('btn-view-list').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors';
+        document.getElementById('btn-view-cards').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors';
+        const btnM = document.getElementById('btn-view-matrix');
+        if (btnM) btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors';
+
+        if (mode === 'list') {
+            document.getElementById('view-list').classList.remove('hidden');
+            document.getElementById('btn-view-list').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-100 text-brand-800 transition-colors';
+        } else if (mode === 'cards') {
+            document.getElementById('view-cards').classList.remove('hidden');
+            document.getElementById('btn-view-cards').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-100 text-brand-800 transition-colors';
+        } else if (mode === 'matrix' && matrix) {
+            matrix.classList.remove('hidden');
+            if (btnM) btnM.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-100 text-brand-800 transition-colors';
+        }
+    }
+</script>
+{% endblock %}

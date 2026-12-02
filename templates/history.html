@@ -1,0 +1,37 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'history' %}
+
+{% block title %}История начислений - Score Leader{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2">
+    <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+    <span class="text-sm font-bold text-slate-800">История изменений</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <h1 class="text-xl font-black text-slate-900 mb-1">Журнал начисления баллов</h1>
+        <p class="text-xs text-slate-500 mb-6">История всех изменений очков и действий преподавателя в реальном времени</p>
+
+        <div class="space-y-3">
+            {% for log in logs %}
+            <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                <div class="flex items-center gap-3">
+                    <span class="w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                        ⭐
+                    </span>
+                    <span class="font-bold text-slate-800">{{ log.message }}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 font-mono">{{ log.timestamp[11:19] }}</span>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 italic py-6 text-center">Записей пока нет</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

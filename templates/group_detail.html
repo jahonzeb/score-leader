@@ -1,0 +1,1093 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'groups' %}
+
+{% block title %}{{ group.title }} - Score Leader{% endblock %}
+
+{% block workspace_theme %}workspace-theme-{{ group.bg_theme or 'sky_blue' }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500">
+    <a href="/groups" class="hover:text-indigo-600 transition-colors">Группы</a>
+    <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+    <span class="text-slate-800 font-bold truncate">{{ group.title }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6 relative">
+
+    <!-- Background Landmark & Cloud Illustration (Exact match to TV view & Screen 6) -->
+    <div id="big-ben-art" class="fixed right-6 bottom-0 pointer-events-none opacity-40 z-0 {% if group.bg_theme and group.bg_theme != 'sky_blue' %}hidden{% endif %}">
+        <svg width="150" height="350" viewBox="0 0 100 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="30" y="80" width="40" height="160" rx="4" fill="#fed7aa" />
+            <rect x="25" y="65" width="50" height="20" rx="3" fill="#fdba74" />
+            <circle cx="50" cy="75" r="7" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+            <polygon points="50,15 25,65 75,65" fill="#f97316" />
+            <line x1="50" y1="5" x2="50" y2="15" stroke="#c2410c" stroke-width="3"/>
+            <rect x="38" y="110" width="8" height="24" rx="4" fill="#fb923c" />
+            <rect x="54" y="110" width="8" height="24" rx="4" fill="#fb923c" />
+            <rect x="38" y="150" width="8" height="24" rx="4" fill="#fb923c" />
+            <rect x="54" y="150" width="8" height="24" rx="4" fill="#fb923c" />
+            <rect x="38" y="190" width="8" height="24" rx="4" fill="#fb923c" />
+            <rect x="54" y="190" width="8" height="24" rx="4" fill="#fb923c" />
+        </svg>
+    </div>
+    <div id="clouds-art" class="fixed top-24 right-20 text-4xl opacity-30 pointer-events-none {% if group.bg_theme and group.bg_theme != 'sky_blue' %}hidden{% endif %}">☁️</div>
+
+    <!-- Group Header Card -->
+    <div class="glass-panel rounded-3xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4 relative z-10 transition-all duration-300 overflow-hidden">
+        
+        <!-- Background Watermark Title for Group Header -->
+        <span class="absolute right-6 -bottom-3 text-5xl sm:text-7xl font-black uppercase tracking-tighter text-slate-900/[0.04] select-none pointer-events-none z-0">
+            {{ group.title }}
+        </span>
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl shadow-sm">
+                {% if 'a1' in group.id or 'A1' in group.title %}
+                    🏛️
+                {% elif 'a2' in group.id or 'A2' in group.title %}
+                    🚌
+                {% elif 'speaking' in group.id or 'разговор' in group.title|lower %}
+                    🎧
+                {% elif 'summer' in group.id or 'летн' in group.title|lower %}
+                    🏝️
+                {% elif 'exam' in group.id or 'экзам' in group.title|lower %}
+                    📖
+                {% else %}
+                    🏆
+                {% endif %}
+            </div>
+            <div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                    <span>{{ group.title }}</span>
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5 font-medium flex items-center gap-2">
+                    <span id="header-student-count">{{ group.participants | length }} участников</span>
+                    <span>•</span>
+                    <span>Единица: <strong class="text-indigo-600">{{ group.metric_name }} ({{ group.metric_unit }})</strong></span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Action Links: Background Customizer, TV mode, Podium, Add Student -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Public Link for Parents (NO REGISTRATION REQUIRED) -->
+            <button onclick="openParentShareModal()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-300 shadow-xs transition-all active:scale-95">
+                <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i>
+                <span>Ссылка для родителей</span>
+            </button>
+
+            <!-- Background Theme Switcher Button -->
+            <button onclick="openBgModal()"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 shadow-xs transition-all active:scale-95">
+                <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                <span>Фон темы</span>
+            </button>
+
+            <!-- Fullscreen Classroom TV View (Screen 6) -->
+            <a href="/group/{{ group.id }}/tv" target="_blank"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shadow-sm transition-all">
+                <i data-lucide="monitor" class="w-4 h-4 text-emerald-400"></i>
+                <span>Полный просмотр (ТВ)</span>
+            </a>
+
+            <!-- Podium View (Screen 4) -->
+            <a href="/group/{{ group.id }}/rating"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100 text-xs font-bold transition-all">
+                <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                <span>Пьедестал</span>
+            </a>
+
+            <!-- Add Student -->
+            <button onclick="openAddStudentModal()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5b4bf5] hover:bg-[#4a38e8] text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Добавить ученика</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Group Tabs (Exact match to Screen 3 in screenshot) -->
+    <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-bold text-slate-500">
+        <a href="/group/{{ group.id }}" class="py-3 px-4 border-b-2 border-indigo-600 text-indigo-700 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>Ученики</span>
+        </a>
+        <a href="/group/{{ group.id }}/rating" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>Рейтинг</span>
+        </a>
+        <a href="/history" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span>История</span>
+        </a>
+        <a href="/analytics" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="line-chart" class="w-4 h-4"></i>
+            <span>Аналитика</span>
+        </a>
+        <a href="/settings" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4"></i>
+            <span>Настройки группы</span>
+        </a>
+    </div>
+
+    <!-- Toolbar: Search, Sort, Export -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+            <div class="relative w-full">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="student-search" oninput="filterStudents()" placeholder="Поиск ученика..."
+                       class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <div class="relative shrink-0">
+                <select id="sort-select" onchange="sortStudentRows()"
+                        class="pl-3 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="score_desc">Сортировка: Рейтинг ▼</option>
+                    <option value="score_asc">Сортировка: Баллы ▲</option>
+                    <option value="name_asc">Сортировка: По имени (А-Я)</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl transition-all">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                <span>Экспорт (Excel)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Students Table -->
+    <div class="glass-panel rounded-3xl shadow-sm overflow-hidden relative z-10 transition-all duration-300">
+        <table class="w-full text-left border-collapse" id="students-table">
+            <thead>
+                <tr class="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th class="py-3.5 px-4 w-12 text-center">#</th>
+                    <th class="py-3.5 px-4">Ученик (кликните для ред.)</th>
+                    <th class="py-3.5 px-4 text-right">Баллы</th>
+                    <th class="py-3.5 px-6 text-right w-64">Действия</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs font-semibold" id="students-tbody">
+                {% for p in group.participants %}
+                <tr class="student-row row-bg-{{ p.row_bg or 'default' }} transition-colors" id="row-{{ p.id }}" data-id="{{ p.id }}" data-score="{{ p.score }}" data-name="{{ p.name | lower }}" data-avatar="{{ p.avatar or '👤' }}" data-team="{{ p.team or '' }}" data-avatar-bg="{{ p.avatar_bg or 'sky' }}" data-row-bg="{{ p.row_bg or 'default' }}">
+                    
+                    <!-- Rank badge -->
+                    <td class="py-3.5 px-4 text-center">
+                        <span class="w-7 h-7 mx-auto rounded-xl flex items-center justify-center font-extrabold text-xs rank-badge {% if loop.index == 1 %}bg-amber-100 text-amber-800 border border-amber-300{% elif loop.index == 2 %}bg-slate-100 text-slate-700 border border-slate-300{% elif loop.index == 3 %}bg-orange-100 text-orange-800 border border-orange-300{% else %}bg-slate-50 text-slate-500{% endif %}">
+                            {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+                        </span>
+                    </td>
+
+                    <!-- Student Avatar & Name (Clickable to Edit Profile) -->
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center justify-between group/edit">
+                            <div class="flex items-center gap-3 cursor-pointer" onclick="openEditProfileModal('{{ p.id }}')">
+                                <div class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0 student-avatar-elem group-hover/edit:scale-105 transition-transform
+                                     {% if p.avatar_bg == 'purple' %}bg-purple-100 border-purple-200 text-purple-700
+                                     {% elif p.avatar_bg == 'emerald' %}bg-emerald-100 border-emerald-200 text-emerald-700
+                                     {% elif p.avatar_bg == 'amber' %}bg-amber-100 border-amber-200 text-amber-800
+                                     {% elif p.avatar_bg == 'rose' %}bg-rose-100 border-rose-200 text-rose-700
+                                     {% elif p.avatar_bg == 'orange' %}bg-orange-100 border-orange-200 text-orange-800
+                                     {% elif p.avatar_bg == 'pink' %}bg-pink-100 border-pink-200 text-pink-700
+                                     {% elif p.avatar_bg == 'indigo' %}bg-indigo-100 border-indigo-200 text-indigo-700
+                                     {% elif p.avatar_bg == 'teal' %}bg-teal-100 border-teal-200 text-teal-800
+                                     {% elif p.avatar_bg == 'dark' %}bg-slate-900 border-slate-700 text-white shadow-inner
+                                     {% elif p.avatar_bg == 'gradient' %}bg-gradient-to-tr from-amber-200 via-rose-200 to-indigo-200 border-indigo-200
+                                     {% else %}bg-sky-100 border-sky-200 text-sky-800
+                                     {% endif %}" id="avatar-elem-{{ p.id }}">
+                                    {{ p.avatar or '👤' }}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-extrabold text-slate-900 text-sm block student-name-elem hover:text-indigo-600 transition-colors" id="name-elem-{{ p.id }}">{{ p.name }}</span>
+                                        {% if p.team %}
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 student-team-badge" id="team-elem-{{ p.id }}">
+                                            {{ p.team }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 font-normal rank-subtitle" id="rank-sub-{{ p.id }}">#{{ loop.index }} в группе</span>
+                                </div>
+                            </div>
+
+                            <!-- Edit Pencil Button -->
+                            <button onclick="openEditProfileModal('{{ p.id }}')" title="Редактировать профиль" class="opacity-0 group-hover/edit:opacity-100 text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-slate-100 transition-all">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+
+                    <!-- Score with Star / Metric Icon -->
+                    <td class="py-3.5 px-4 text-right">
+                        <span class="inline-flex items-center gap-1 text-base font-black text-slate-900 tabular-nums cursor-pointer hover:text-indigo-600 transition-colors"
+                              id="score-display-{{ p.id }}" onclick="openEditProfileModal('{{ p.id }}')" title="Кликните, чтобы ввести точный балл">
+                            <span class="score-number">{{ "{:,.0f}".format(p.score) if p.score.is_integer() else p.score }}</span>
+                            <span class="text-amber-500">{{ group.metric_unit or '⭐' }}</span>
+                        </span>
+                    </td>
+
+                    <!-- Quick Increment Action Buttons (-5, -1, +1, +5) -->
+                    <td class="py-3.5 px-6 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="changeScore('{{ p.id }}', -5)" title="-5 баллов"
+                                    class="w-8 h-8 rounded-xl btn-score-minus5 font-extrabold text-xs flex items-center justify-center shadow-xs active:scale-90 transition-all">
+                                -5
+                            </button>
+                            <button onclick="changeScore('{{ p.id }}', -1)" title="-1 балл"
+                                    class="w-8 h-8 rounded-xl btn-score-minus1 font-extrabold text-xs flex items-center justify-center shadow-xs active:scale-90 transition-all">
+                                -1
+                            </button>
+                            <button onclick="changeScore('{{ p.id }}', 1)" title="+1 балл"
+                                    class="w-8 h-8 rounded-xl btn-score-plus1 font-extrabold text-xs flex items-center justify-center shadow-xs active:scale-90 transition-all">
+                                +1
+                            </button>
+                            <button onclick="changeScore('{{ p.id }}', 5)" title="+5 баллов"
+                                    class="w-8 h-8 rounded-xl btn-score-plus5 font-extrabold text-xs flex items-center justify-center shadow-xs active:scale-90 transition-all">
+                                +5
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL: EDIT INDIVIDUAL PROFILE (Exact match to User Request) -->
+<div id="modal-edit-profile" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-indigo-600">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
+                <h3 class="text-base font-black text-slate-900">Профиль и оформление ученика</h3>
+            </div>
+            <button onclick="closeEditProfileModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <form onsubmit="submitEditProfile(event)" class="space-y-4">
+            <input type="hidden" id="edit-id">
+
+            <!-- Student Name -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Имя ученика</label>
+                <input type="text" id="edit-name" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Avatar Emoji Picker -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span>Выберите аватар</span>
+                    <div id="selected-avatar-preview-box" class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shadow-xs bg-sky-100 border-sky-300">
+                        <span id="selected-avatar-preview" class="text-xl">👧</span>
+                    </div>
+                </label>
+                <div class="grid grid-cols-8 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-2xl max-h-28 overflow-y-auto">
+                    {% for emo in ["👧", "👦", "🐼", "🦊", "🦁", "🐱", "🚀", "🌸", "⚡", "🌟", "🎯", "🦄", "🐻", "👑", "🎨", "🎸", "🏀", "🍦", "🐶", "🐬", "🌺", "🎓", "🕶️", "💎"] %}
+                    <button type="button" onclick="setAvatarEmoji('{{ emo }}')" class="w-8 h-8 rounded-xl hover:bg-white text-lg flex items-center justify-center hover:scale-110 transition-transform">
+                        {{ emo }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                    <span class="text-[11px] text-slate-400 font-semibold">Или свой символ:</span>
+                    <input type="text" id="edit-avatar" class="w-16 px-2 py-1 border border-slate-200 rounded-lg text-center text-sm font-bold" oninput="document.getElementById('selected-avatar-preview').innerText = this.value || '👤'">
+                </div>
+            </div>
+
+            <!-- Avatar Background Color -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span>Цветной фон аватара</span>
+                    <span id="selected-bg-label" class="text-[11px] font-bold text-indigo-600">Небесный</span>
+                </label>
+                <input type="hidden" id="edit-avatar-bg" value="sky">
+                <div class="grid grid-cols-5 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <button type="button" onclick="setStudentBg('sky', 'Небесный')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-sky-100 border-sky-300 text-sky-900 transition-all" data-bg="sky">
+                        <span class="w-3.5 h-3.5 rounded-full bg-sky-400"></span>
+                        <span class="truncate max-w-[50px]">Небесный</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('purple', 'Лаванда')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-purple-100 border-purple-200 text-purple-900 transition-all" data-bg="purple">
+                        <span class="w-3.5 h-3.5 rounded-full bg-purple-400"></span>
+                        <span class="truncate max-w-[50px]">Лаванда</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('emerald', 'Изумруд')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-emerald-100 border-emerald-200 text-emerald-900 transition-all" data-bg="emerald">
+                        <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+                        <span class="truncate max-w-[50px]">Изумруд</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('amber', 'Золото')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-amber-100 border-amber-200 text-amber-900 transition-all" data-bg="amber">
+                        <span class="w-3.5 h-3.5 rounded-full bg-amber-400"></span>
+                        <span class="truncate max-w-[50px]">Золото</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('rose', 'Розовый')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-rose-100 border-rose-200 text-rose-900 transition-all" data-bg="rose">
+                        <span class="w-3.5 h-3.5 rounded-full bg-rose-400"></span>
+                        <span class="truncate max-w-[50px]">Розовый</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('orange', 'Оранжевый')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-orange-100 border-orange-200 text-orange-900 transition-all" data-bg="orange">
+                        <span class="w-3.5 h-3.5 rounded-full bg-orange-400"></span>
+                        <span class="truncate max-w-[50px]">Оранжевый</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('teal', 'Морской')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-teal-100 border-teal-200 text-teal-800 transition-all" data-bg="teal">
+                        <span class="w-3.5 h-3.5 rounded-full bg-teal-400"></span>
+                        <span class="truncate max-w-[50px]">Морской</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('indigo', 'Индиго')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-indigo-100 border-indigo-200 text-indigo-900 transition-all" data-bg="indigo">
+                        <span class="w-3.5 h-3.5 rounded-full bg-indigo-400"></span>
+                        <span class="truncate max-w-[50px]">Индиго</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('dark', 'Космос')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-slate-900 border-slate-700 text-white transition-all" data-bg="dark">
+                        <span class="w-3.5 h-3.5 rounded-full bg-slate-600"></span>
+                        <span class="truncate max-w-[50px]">Космос</span>
+                    </button>
+                    <button type="button" onclick="setStudentBg('gradient', 'Радужный')" class="student-bg-btn flex flex-col items-center gap-0.5 p-1 rounded-xl border-2 text-[10px] font-bold bg-gradient-to-tr from-amber-200 via-rose-200 to-indigo-200 border-indigo-300 text-slate-900 transition-all" data-bg="gradient">
+                        <span class="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-pink-400 to-indigo-400"></span>
+                        <span class="truncate max-w-[50px]">Радужный</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Student Row Background Highlight (Row Tint) -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span>Фон строки ученика (в таблице)</span>
+                    <span id="selected-rowbg-label" class="text-[11px] font-bold text-indigo-600">Белый (стандарт)</span>
+                </label>
+                <input type="hidden" id="edit-row-bg" value="default">
+                <div class="grid grid-cols-4 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <button type="button" onclick="setStudentRowBg('default', 'Белый (стандарт)')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-white text-slate-700 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="default">
+                        <span class="w-3 h-3 rounded-full border border-slate-300 bg-white"></span>
+                        <span>Белый</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('amber', 'Золотистый')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-amber-100/70 border-amber-300 text-amber-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="amber">
+                        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                        <span>Золото</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('sky', 'Небесный')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-sky-100/70 border-sky-300 text-sky-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="sky">
+                        <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+                        <span>Небо</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('emerald', 'Изумруд')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-emerald-100/70 border-emerald-300 text-emerald-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="emerald">
+                        <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                        <span>Изумруд</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('purple', 'Лаванда')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-purple-100/70 border-purple-300 text-purple-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="purple">
+                        <span class="w-3 h-3 rounded-full bg-purple-400"></span>
+                        <span>Лаванда</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('rose', 'Розовый')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-rose-100/70 border-rose-300 text-rose-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="rose">
+                        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                        <span>Розовый</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('orange', 'Оранжевый')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-orange-100/70 border-orange-300 text-orange-900 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="orange">
+                        <span class="w-3 h-3 rounded-full bg-orange-400"></span>
+                        <span>Оранжевый</span>
+                    </button>
+                    <button type="button" onclick="setStudentRowBg('dark', 'Тёмный')" class="student-rowbg-btn p-1.5 rounded-xl border text-[10px] font-bold bg-slate-900 text-white border-slate-700 flex items-center justify-center gap-1 hover:scale-105 transition-all shadow-xs" data-rowbg="dark">
+                        <span class="w-3 h-3 rounded-full bg-slate-600"></span>
+                        <span>Тёмный</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Score Direct Editing -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Точные баллы (⭐)</label>
+                    <input type="number" id="edit-score" step="any" min="0" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Роль / Статус</label>
+                    <input type="text" id="edit-team" placeholder="Капитан, Звезда" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Modal Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button type="button" onclick="deleteCurrentStudent()" class="text-xs text-rose-600 hover:text-rose-700 font-bold hover:underline flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Удалить</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeEditProfileModal()" class="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-600">
+                        Отмена
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-[#5b4bf5] hover:bg-[#4a38e8] text-white rounded-xl text-xs font-bold shadow-md shadow-indigo-500/20 active:scale-95 transition-all">
+                        Сохранить
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: PUBLIC LINK FOR PARENTS (NO REGISTRATION REQUIRED) -->
+<div id="modal-parent-share" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5 text-emerald-600">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl shadow-xs">
+                    🔗
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-slate-900">Публичная ссылка для родителей</h3>
+                    <p class="text-xs text-slate-500 font-medium">Без логина и пароля с любого телефона или компьютера</p>
+                </div>
+            </div>
+            <button onclick="closeParentShareModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-950">
+                <span class="font-extrabold block mb-1">📢 Для родителей и учеников:</span>
+                Родители открывают эту ссылку и сразу видят пьедестал, звёзды и место своего ребёнка в прямом эфире без ввода логина и пароля!
+            </div>
+
+            <!-- URL Copy Field -->
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Прямая ссылка для отправки</label>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="parent-public-url" readonly
+                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 select-all focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button type="button" onclick="copyParentLink()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 shadow-md shadow-emerald-600/20 active:scale-95 transition-all">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Копировать</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fast Share Buttons -->
+            <div class="pt-2">
+                <span class="block text-xs font-bold text-slate-600 mb-2">Отправить в мессенджер:</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <a id="btn-share-whatsapp" href="#" target="_blank"
+                       class="py-2.5 px-3 rounded-xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#128C7E] font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                        <span>💬 WhatsApp</span>
+                    </a>
+                    <a id="btn-share-telegram" href="#" target="_blank"
+                       class="py-2.5 px-3 rounded-xl bg-[#0088cc]/10 hover:bg-[#0088cc]/20 border border-[#0088cc]/30 text-[#0088cc] font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                        <span>✈️ Telegram</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Open as parent -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <a id="link-open-parent" href="/public/group/{{ group.id }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-600 hover:text-indigo-800 hover:underline">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>Открыть и проверить как родитель</span>
+                </a>
+
+                <button type="button" onclick="closeParentShareModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: BACKGROUND THEME CUSTOMIZER -->
+<div id="modal-bg-theme" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-indigo-600">
+                <i data-lucide="palette" class="w-5 h-5"></i>
+                <h3 class="text-base font-black text-slate-900">Выбор фона класса и страницы</h3>
+            </div>
+            <button onclick="closeBgModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <p class="text-xs text-slate-500 mb-4 font-medium">Фон мгновенно изменится на этой странице, а также синхронизируется в ТВ-режиме урока!</p>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+            <button type="button" onclick="applyBackground('sky_blue')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'sky_blue' or not group.bg_theme %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-sky-100 text-slate-800 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="sky_blue">
+                <span class="text-xl">🏛️</span>
+                <span>Биг-Бен и небо</span>
+                <span class="text-[10px] text-slate-500 font-normal">Классический светлый</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('dark_space')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'dark_space' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-slate-900 text-white text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="dark_space">
+                <span class="text-xl">🌌</span>
+                <span>Космическая ночь</span>
+                <span class="text-[10px] text-slate-400 font-normal">Контрастный темный</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('sunset')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'sunset' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-gradient-to-r from-orange-100 to-rose-100 text-slate-800 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="sunset">
+                <span class="text-xl">🌅</span>
+                <span>Закатный рассвет</span>
+                <span class="text-[10px] text-slate-500 font-normal">Теплый оранжевый</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('emerald')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'emerald' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-emerald-100 text-emerald-950 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="emerald">
+                <span class="text-xl">🌿</span>
+                <span>Изумрудный класс</span>
+                <span class="text-[10px] text-emerald-700 font-normal">Спокойная мята</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('lavender')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'lavender' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-purple-100 text-purple-950 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="lavender">
+                <span class="text-xl">💜</span>
+                <span>Лавандовый</span>
+                <span class="text-[10px] text-purple-700 font-normal">Нежно-фиолетовый</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('chalkboard')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'chalkboard' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-slate-800 text-slate-200 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs" data-theme="chalkboard">
+                <span class="text-xl">🎓</span>
+                <span>Школьная доска</span>
+                <span class="text-[10px] text-slate-400 font-normal">Академический стиль</span>
+            </button>
+
+            <button type="button" onclick="applyBackground('classic')" class="theme-option-btn p-3 rounded-2xl border {% if group.bg_theme == 'classic' %}border-2 border-indigo-600 ring-2 ring-indigo-200{% else %}border-slate-200{% endif %} bg-slate-50 text-slate-800 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs col-span-2" data-theme="classic">
+                <span class="text-xl">⚪</span>
+                <span>Классический нейтральный</span>
+                <span class="text-[10px] text-slate-500 font-normal">Стандартный белый фон</span>
+            </button>
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeBgModal()" class="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold active:scale-95 transition-all">
+                Закрыть
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD STUDENT -->
+<div id="modal-add-student" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-black text-slate-900">Добавить ученика</h3>
+            <button onclick="closeAddStudentModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <form onsubmit="submitAddStudent(event)" class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Имя ученика</label>
+                <input type="text" id="student-name-input" required placeholder="Например: Артём" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Аватар (эмодзи)</label>
+                <input type="text" id="student-avatar-input" value="👧" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs text-center text-lg">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Стартовые баллы</label>
+                <input type="number" id="student-score-input" value="0" min="0" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs">
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeAddStudentModal()" class="px-4 py-2 border rounded-xl text-xs font-bold text-slate-600">Отмена</button>
+                <button type="submit" class="px-5 py-2 bg-[#5b4bf5] text-white rounded-xl text-xs font-bold hover:bg-[#4a38e8] active:scale-95 transition-all">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- FLOATING TOAST NOTIFICATION -->
+<div id="toast-notify" class="fixed bottom-6 right-6 bg-slate-900/90 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">Действие выполнено</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const GROUP_ID = "{{ group.id }}";
+    const METRIC_UNIT = "{{ group.metric_unit or '⭐' }}";
+
+    // 1. Audio Synthesizer: Distinct sounds for Plus (+) and Minus (-)
+    function playPlusSound() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+            osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.12); // C6
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+        } catch(e){}
+    }
+
+    function playMinusSound() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(392.00, ctx.currentTime); // G4
+            osc.frequency.exponentialRampToValueAtTime(261.63, ctx.currentTime + 0.15); // C4
+            gain.gain.setValueAtTime(0.14, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.22);
+        } catch(e){}
+    }
+
+    // 2. Real-time Toast Notifications
+    function showToast(text, icon = '✨') {
+        const toast = document.getElementById('toast-notify');
+        if (!toast) return;
+        document.getElementById('toast-icon').innerText = icon;
+        document.getElementById('toast-text').innerText = text;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        clearTimeout(window.__toastTimeout);
+        window.__toastTimeout = setTimeout(() => {
+            toast.classList.add('translate-y-20', 'opacity-0');
+        }, 2400);
+    }
+
+    // 3. Connect Real-time WebSocket
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/board/${GROUP_ID}`;
+    let socket = null;
+
+    function connectWS() {
+        socket = new WebSocket(wsUrl);
+        socket.onmessage = function(event) {
+            const payload = JSON.parse(event.data);
+            if (payload.type === 'score_update') {
+                const p = payload.data;
+                const row = document.getElementById('row-' + p.id);
+                if (row) {
+                    row.setAttribute('data-score', p.score);
+                    const disp = document.getElementById('score-display-' + p.id);
+                    if (disp) {
+                        const numElem = disp.querySelector('.score-number');
+                        if (numElem) numElem.innerText = p.score.toLocaleString();
+                        disp.classList.remove('score-pulse-plus', 'score-pulse-minus');
+                        void disp.offsetWidth;
+                        disp.classList.add(p.delta >= 0 ? 'score-pulse-plus' : 'score-pulse-minus');
+                    }
+                }
+                if (payload.is_new_first) {
+                    confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+                }
+            } else if (payload.type === 'profile_update') {
+                const p = payload.data;
+                const row = document.getElementById('row-' + p.id);
+                if (row) {
+                    row.setAttribute('data-name', p.name.toLowerCase());
+                    row.setAttribute('data-avatar', p.avatar);
+                    row.setAttribute('data-team', p.team || '');
+                    row.setAttribute('data-score', p.score);
+                    if (p.avatar_bg) {
+                        row.setAttribute('data-avatar-bg', p.avatar_bg);
+                    }
+                    if (p.row_bg) {
+                        row.setAttribute('data-row-bg', p.row_bg);
+                        row.className = row.className.replace(/\brow-bg-\S+/g, '') + ' row-bg-' + p.row_bg;
+                    }
+                    const av = document.getElementById('avatar-elem-' + p.id);
+                    if (av) {
+                        av.innerText = p.avatar;
+                        if (p.avatar_bg) {
+                            av.className = 'w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0 student-avatar-elem group-hover/edit:scale-105 transition-transform ' + (AVATAR_BG_CLASSES[p.avatar_bg] || AVATAR_BG_CLASSES['sky']);
+                        }
+                    }
+                    const nm = document.getElementById('name-elem-' + p.id);
+                    if (nm) nm.innerText = p.name;
+                    const disp = document.getElementById('score-display-' + p.id);
+                    if (disp) {
+                        const numElem = disp.querySelector('.score-number');
+                        if (numElem) numElem.innerText = p.score.toLocaleString();
+                    }
+                }
+            } else if (payload.type === 'background_update') {
+                const themeName = payload.bg_theme;
+                const workspace = document.getElementById('main-workspace');
+                if (workspace) {
+                    workspace.className = 'flex-1 overflow-y-auto p-4 sm:p-8 relative transition-all duration-500 workspace-theme-' + themeName;
+                }
+                const bigBen = document.getElementById('big-ben-art');
+                const clouds = document.getElementById('clouds-art');
+                if (bigBen) bigBen.classList.toggle('hidden', themeName !== 'sky_blue');
+                if (clouds) clouds.classList.toggle('hidden', themeName !== 'sky_blue');
+            } else if (payload.type === 'reload') {
+                window.location.reload();
+            }
+        };
+        socket.onclose = function() { setTimeout(connectWS, 2000); };
+    }
+    connectWS();
+
+    // 4. Fast, Independent Addition (+) and Subtraction (-)
+    async function changeScore(participantId, delta) {
+        const row = document.getElementById('row-' + participantId);
+        if (!row) return;
+
+        let curr = parseFloat(row.getAttribute('data-score')) || 0;
+        let next = Math.max(0, curr + delta);
+        if (Number.isInteger(next)) next = Math.round(next);
+
+        row.setAttribute('data-score', next);
+        const disp = document.getElementById('score-display-' + participantId);
+        if (disp) {
+            const numElem = disp.querySelector('.score-number');
+            if (numElem) numElem.innerText = next.toLocaleString();
+            disp.classList.remove('score-pulse-plus', 'score-pulse-minus');
+            void disp.offsetWidth;
+            disp.classList.add(delta >= 0 ? 'score-pulse-plus' : 'score-pulse-minus');
+        }
+
+        // Distinct audio feedback
+        if (delta >= 0) {
+            playPlusSound();
+        } else {
+            playMinusSound();
+        }
+
+        // Server authoritative sync
+        try {
+            const res = await fetch(`/api/boards/${GROUP_ID}/participants/${participantId}/score`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ delta: delta })
+            });
+            const data = await res.json();
+            if (data && data.score !== undefined) {
+                row.setAttribute('data-score', data.score);
+                if (disp) {
+                    const numElem = disp.querySelector('.score-number');
+                    if (numElem) numElem.innerText = data.score.toLocaleString();
+                }
+            }
+        } catch(err) {
+            console.error('Score sync error:', err);
+        }
+    }
+
+    // 5. Dynamic Sorting & Rank Updates
+    function sortStudentRows() {
+        const tbody = document.getElementById('students-tbody');
+        const rows = Array.from(tbody.querySelectorAll('.student-row'));
+        const sortType = document.getElementById('sort-select') ? document.getElementById('sort-select').value : 'score_desc';
+
+        rows.sort((a, b) => {
+            if (sortType === 'name_asc') {
+                return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
+            } else if (sortType === 'score_asc') {
+                const sA = parseFloat(a.getAttribute('data-score')) || 0;
+                const sB = parseFloat(b.getAttribute('data-score')) || 0;
+                return sA - sB;
+            } else {
+                const sA = parseFloat(a.getAttribute('data-score')) || 0;
+                const sB = parseFloat(b.getAttribute('data-score')) || 0;
+                return sB - sA;
+            }
+        });
+
+        rows.forEach((row, idx) => {
+            tbody.appendChild(row);
+            const badge = row.querySelector('.rank-badge');
+            if (badge) {
+                badge.className = 'w-7 h-7 mx-auto rounded-xl flex items-center justify-center font-extrabold text-xs rank-badge ' +
+                    (idx === 0 ? 'bg-amber-100 text-amber-800 border border-amber-300' :
+                     idx === 1 ? 'bg-slate-100 text-slate-700 border border-slate-300' :
+                     idx === 2 ? 'bg-orange-100 text-orange-800 border border-orange-300' : 'bg-slate-50 text-slate-500');
+                badge.innerText = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1);
+            }
+            const rankSub = row.querySelector('.rank-subtitle');
+            if (rankSub) {
+                rankSub.innerText = `#${idx + 1} в группе`;
+            }
+        });
+    }
+
+    function filterStudents() {
+        const q = document.getElementById('student-search').value.toLowerCase().trim();
+        document.querySelectorAll('.student-row').forEach(row => {
+            const name = row.getAttribute('data-name');
+            row.classList.toggle('hidden', q && !name.includes(q));
+        });
+    }
+
+    // 6. Individual Profile & Background Color Handlers
+    const AVATAR_BG_CLASSES = {
+        'sky': 'bg-sky-100 border-sky-200 text-sky-800',
+        'purple': 'bg-purple-100 border-purple-200 text-purple-700',
+        'emerald': 'bg-emerald-100 border-emerald-200 text-emerald-700',
+        'amber': 'bg-amber-100 border-amber-200 text-amber-800',
+        'rose': 'bg-rose-100 border-rose-200 text-rose-700',
+        'orange': 'bg-orange-100 border-orange-200 text-orange-800',
+        'teal': 'bg-teal-100 border-teal-200 text-teal-800',
+        'indigo': 'bg-indigo-100 border-indigo-200 text-indigo-700',
+        'dark': 'bg-slate-900 border-slate-700 text-white shadow-inner',
+        'gradient': 'bg-gradient-to-tr from-amber-200 via-rose-200 to-indigo-200 border-indigo-200'
+    };
+
+    const BG_LABELS = {
+        'sky': 'Небесный', 'purple': 'Лаванда', 'emerald': 'Изумруд', 'amber': 'Золото',
+        'rose': 'Розовый', 'orange': 'Оранжевый', 'teal': 'Морской', 'indigo': 'Индиго',
+        'dark': 'Космос', 'gradient': 'Радужный'
+    };
+
+    const ROW_BG_LABELS = {
+        'default': 'Белый (стандарт)', 'amber': 'Золотистый', 'sky': 'Небесный',
+        'emerald': 'Изумрудный', 'purple': 'Лавандовый', 'rose': 'Розовый',
+        'orange': 'Оранжевый', 'dark': 'Тёмный'
+    };
+
+    function setStudentBg(bgKey, bgLabel) {
+        document.getElementById('edit-avatar-bg').value = bgKey;
+        document.getElementById('selected-bg-label').innerText = bgLabel || BG_LABELS[bgKey] || 'Небесный';
+        
+        const previewBox = document.getElementById('selected-avatar-preview-box');
+        if (previewBox) {
+            previewBox.className = 'w-9 h-9 rounded-xl border flex items-center justify-center text-lg shadow-xs transition-all ' + (AVATAR_BG_CLASSES[bgKey] || AVATAR_BG_CLASSES['sky']);
+        }
+
+        document.querySelectorAll('.student-bg-btn').forEach(btn => {
+            if (btn.getAttribute('data-bg') === bgKey) {
+                btn.classList.add('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            } else {
+                btn.classList.remove('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            }
+        });
+    }
+
+    function setStudentRowBg(bgKey, bgLabel) {
+        document.getElementById('edit-row-bg').value = bgKey;
+        const labelElem = document.getElementById('selected-rowbg-label');
+        if (labelElem) {
+            labelElem.innerText = bgLabel || ROW_BG_LABELS[bgKey] || 'Белый (стандарт)';
+        }
+
+        document.querySelectorAll('.student-rowbg-btn').forEach(btn => {
+            if (btn.getAttribute('data-rowbg') === bgKey) {
+                btn.classList.add('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            } else {
+                btn.classList.remove('ring-2', 'ring-indigo-600', 'border-indigo-600', 'scale-105');
+            }
+        });
+    }
+
+    function openEditProfileModal(participantId) {
+        const row = document.getElementById('row-' + participantId);
+        if (!row) return;
+
+        const name = row.querySelector('.student-name-elem').innerText.trim();
+        const avatar = row.getAttribute('data-avatar') || '👤';
+        const avatarBg = row.getAttribute('data-avatar-bg') || 'sky';
+        const rowBg = row.getAttribute('data-row-bg') || 'default';
+        const score = parseFloat(row.getAttribute('data-score')) || 0;
+        const team = row.getAttribute('data-team') || '';
+
+        document.getElementById('edit-id').value = participantId;
+        document.getElementById('edit-name').value = name;
+        document.getElementById('edit-avatar').value = avatar;
+        document.getElementById('selected-avatar-preview').innerText = avatar;
+        document.getElementById('edit-score').value = score;
+        document.getElementById('edit-team').value = team;
+
+        setStudentBg(avatarBg, BG_LABELS[avatarBg] || 'Небесный');
+        setStudentRowBg(rowBg, ROW_BG_LABELS[rowBg] || 'Белый (стандарт)');
+
+        document.getElementById('modal-edit-profile').classList.remove('hidden');
+    }
+
+    function closeEditProfileModal() {
+        document.getElementById('modal-edit-profile').classList.add('hidden');
+    }
+
+    function setAvatarEmoji(emoji) {
+        document.getElementById('edit-avatar').value = emoji;
+        document.getElementById('selected-avatar-preview').innerText = emoji;
+    }
+
+    async function submitEditProfile(e) {
+        e.preventDefault();
+        const pId = document.getElementById('edit-id').value;
+        const name = document.getElementById('edit-name').value.trim();
+        const avatar = document.getElementById('edit-avatar').value.trim() || '👤';
+        const avatar_bg = document.getElementById('edit-avatar-bg').value || 'sky';
+        const row_bg = document.getElementById('edit-row-bg').value || 'default';
+        const score = parseFloat(document.getElementById('edit-score').value) || 0;
+        const team = document.getElementById('edit-team').value.trim();
+
+        closeEditProfileModal();
+
+        // Optimistically update local UI immediately
+        const row = document.getElementById('row-' + pId);
+        if (row) {
+            row.setAttribute('data-name', name.toLowerCase());
+            row.setAttribute('data-avatar', avatar);
+            row.setAttribute('data-avatar-bg', avatar_bg);
+            row.setAttribute('data-row-bg', row_bg);
+            row.setAttribute('data-team', team);
+            row.setAttribute('data-score', score);
+            
+            row.className = row.className.replace(/\brow-bg-\S+/g, '') + ' row-bg-' + row_bg;
+
+            const nameElem = document.getElementById('name-elem-' + pId);
+            if (nameElem) nameElem.innerText = name;
+            
+            const av = document.getElementById('avatar-elem-' + pId);
+            if (av) {
+                av.innerText = avatar;
+                av.className = 'w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0 student-avatar-elem group-hover/edit:scale-105 transition-transform ' + (AVATAR_BG_CLASSES[avatar_bg] || AVATAR_BG_CLASSES['sky']);
+            }
+
+            const teamElem = document.getElementById('team-elem-' + pId);
+            if (teamElem) {
+                teamElem.innerText = team;
+                teamElem.classList.toggle('hidden', !team);
+            }
+
+            const disp = document.getElementById('score-display-' + pId);
+            if (disp) {
+                const numElem = disp.querySelector('.score-number');
+                if (numElem) numElem.innerText = score.toLocaleString();
+            }
+        }
+
+        showToast(`Профиль «${name}» сохранён!`);
+
+        try {
+            await fetch(`/api/boards/${GROUP_ID}/participants/${pId}/profile`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, avatar, score, team, avatar_bg, row_bg })
+            });
+        } catch(err) {
+            console.error('Profile save error:', err);
+        }
+    }
+
+    // 7. Parent Share Modal Handlers
+    function openParentShareModal() {
+        const base = (typeof currentPublicUrl !== 'undefined' && currentPublicUrl) ? currentPublicUrl : window.location.origin;
+        const pubUrl = base + '/public/group/' + GROUP_ID;
+        openPublishModal(pubUrl, 'Рейтинг группы «{{ group.title | escape }}»');
+    }
+
+    function closeParentShareModal() {
+        document.getElementById('modal-parent-share').classList.add('hidden');
+    }
+
+    function copyParentLink() {
+        const input = document.getElementById('parent-public-url');
+        input.select();
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(input.value).then(() => {
+                showToast('Ссылка скопирована для родителей!', '📋');
+            }).catch(() => {
+                document.execCommand('copy');
+                showToast('Ссылка скопирована!', '📋');
+            });
+        } else {
+            document.execCommand('copy');
+            showToast('Ссылка скопирована!', '📋');
+        }
+    }
+
+    async function deleteCurrentStudent() {
+        const pId = document.getElementById('edit-id').value;
+        const name = document.getElementById('edit-name').value;
+        if (confirm(`Вы действительно хотите удалить ученика ${name}?`)) {
+            await fetch(`/api/boards/${GROUP_ID}/participants/${pId}`, { method: 'DELETE' });
+            closeEditProfileModal();
+            const row = document.getElementById('row-' + pId);
+            if (row) row.remove();
+            sortStudentRows();
+            showToast(`Ученик ${name} удален`);
+        }
+    }
+
+    // 8. Background Customizer Modal Handlers
+    function openBgModal() { document.getElementById('modal-bg-theme').classList.remove('hidden'); }
+    function closeBgModal() { document.getElementById('modal-bg-theme').classList.add('hidden'); }
+
+    const THEME_NAMES = {
+        'sky_blue': 'Биг-Бен и небо',
+        'dark_space': 'Космическая ночь',
+        'sunset': 'Закатный рассвет',
+        'emerald': 'Изумрудный класс',
+        'lavender': 'Лавандовый',
+        'chalkboard': 'Школьная доска',
+        'classic': 'Классический'
+    };
+
+    function applyBackground(themeName) {
+        // Immediately change workspace background
+        const workspace = document.getElementById('main-workspace');
+        if (workspace) {
+            workspace.className = 'flex-1 overflow-y-auto p-4 sm:p-8 relative transition-all duration-500 workspace-theme-' + themeName;
+        }
+
+        // Toggle Big Ben art visibility
+        const bigBen = document.getElementById('big-ben-art');
+        const clouds = document.getElementById('clouds-art');
+        if (bigBen) bigBen.classList.toggle('hidden', themeName !== 'sky_blue');
+        if (clouds) clouds.classList.toggle('hidden', themeName !== 'sky_blue');
+
+        // Update button highlight
+        document.querySelectorAll('.theme-option-btn').forEach(btn => {
+            if (btn.getAttribute('data-theme') === themeName) {
+                btn.className = 'theme-option-btn p-3 rounded-2xl border-2 border-indigo-600 ring-2 ring-indigo-200 text-left font-bold text-xs flex flex-col gap-1 hover:scale-102 transition-all shadow-xs ' + (btn.getAttribute('data-theme') === 'classic' ? 'col-span-2 bg-slate-50 text-slate-800' : (btn.getAttribute('data-theme') === 'dark_space' ? 'bg-slate-900 text-white' : (btn.getAttribute('data-theme') === 'chalkboard' ? 'bg-slate-800 text-slate-200' : 'bg-indigo-50 text-slate-900')));
+            } else {
+                btn.classList.remove('border-2', 'border-indigo-600', 'ring-2', 'ring-indigo-200');
+                btn.classList.add('border-slate-200');
+            }
+        });
+
+        closeBgModal();
+        showToast(`Фон «${THEME_NAMES[themeName] || themeName}» установлен!`, '🎨');
+
+        fetch(`/api/boards/${GROUP_ID}/background`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ bg_theme: themeName })
+        }).catch(err => console.error('Bg save error:', err));
+    }
+
+    function openAddStudentModal() { document.getElementById('modal-add-student').classList.remove('hidden'); }
+    function closeAddStudentModal() { document.getElementById('modal-add-student').classList.add('hidden'); }
+
+    async function submitAddStudent(e) {
+        e.preventDefault();
+        const name = document.getElementById('student-name-input').value;
+        const avatar = document.getElementById('student-avatar-input').value || '👧';
+        const score = parseFloat(document.getElementById('student-score-input').value) || 0;
+
+        await fetch(`/api/boards/${GROUP_ID}/participants`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, avatar, score })
+        });
+        window.location.reload();
+    }
+
+    function exportCSV() {
+        const rows = Array.from(document.querySelectorAll('.student-row'));
+        let csv = "Место,Имя,Баллы\n";
+        rows.forEach((r, idx) => {
+            const name = r.querySelector('.student-name-elem').innerText;
+            const score = r.getAttribute('data-score');
+            csv += `${idx+1},"${name}",${score}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Рейтинг_${GROUP_ID}.csv`;
+        a.click();
+    }
+</script>
+{% endblock %}

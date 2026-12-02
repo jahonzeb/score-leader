@@ -1,0 +1,83 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'analytics' %}
+
+{% block title %}Аналитика - Score Leader{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2">
+    <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+    <span class="text-sm font-bold text-slate-800">Аналитика активности</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-black text-slate-900 tracking-tight">Аналитика и успеваемость</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Динамика начисления звезд и вовлеченность учеников</p>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center text-2xl">
+                ⭐
+            </div>
+            <div>
+                <span class="text-xs font-bold text-slate-400 block uppercase">Всего выдано звезд</span>
+                <span class="text-2xl font-black text-slate-900">4 820</span>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-2xl">
+                👥
+            </div>
+            <div>
+                <span class="text-xs font-bold text-slate-400 block uppercase">Активных учеников</span>
+                <span class="text-2xl font-black text-slate-900">56</span>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-2xl">
+                🔥
+            </div>
+            <div>
+                <span class="text-xs font-bold text-slate-400 block uppercase">Средняя активность</span>
+                <span class="text-2xl font-black text-emerald-600">+8.4 / ур.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Placeholder -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-800 mb-4">Динамика по дням недели</h3>
+        <div class="h-48 flex items-end justify-between gap-4 pt-6 px-4">
+            <div class="flex-1 flex flex-col items-center gap-2">
+                <div class="w-full bg-indigo-200 rounded-t-xl h-24 hover:bg-indigo-500 transition-colors"></div>
+                <span class="text-xs font-bold text-slate-500">Пн</span>
+            </div>
+            <div class="flex-1 flex flex-col items-center gap-2">
+                <div class="w-full bg-indigo-300 rounded-t-xl h-32 hover:bg-indigo-500 transition-colors"></div>
+                <span class="text-xs font-bold text-slate-500">Вт</span>
+            </div>
+            <div class="flex-1 flex flex-col items-center gap-2">
+                <div class="w-full bg-indigo-400 rounded-t-xl h-40 hover:bg-indigo-500 transition-colors"></div>
+                <span class="text-xs font-bold text-slate-500">Ср</span>
+            </div>
+            <div class="flex-1 flex flex-col items-center gap-2">
+                <div class="w-full bg-indigo-300 rounded-t-xl h-28 hover:bg-indigo-500 transition-colors"></div>
+                <span class="text-xs font-bold text-slate-500">Чт</span>
+            </div>
+            <div class="flex-1 flex flex-col items-center gap-2">
+                <div class="w-full bg-[#5b4bf5] rounded-t-xl h-44 hover:bg-indigo-600 transition-colors"></div>
+                <span class="text-xs font-bold text-slate-500">Пт</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

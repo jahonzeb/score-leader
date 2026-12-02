@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход для преподавателя - Score Leader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="h-full flex flex-col bg-gradient-to-br from-[#7261ff] via-[#5b4bf5] to-[#4338ca] text-slate-800 antialiased p-4 select-none">
+
+    <!-- Top Logo Bar -->
+    <header class="max-w-md w-full mx-auto py-4 flex items-center justify-between text-white">
+        <a href="/" class="flex items-center gap-2.5 group">
+            <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition-transform">
+                🏆
+            </div>
+            <span class="text-xl font-black tracking-tight text-white drop-shadow-sm">
+                Score Leader
+            </span>
+        </a>
+        <a href="/" class="text-xs font-bold text-white/80 hover:text-white flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>На главную</span>
+        </a>
+    </header>
+
+    <!-- Login Card -->
+    <main class="flex-1 flex items-center justify-center max-w-md w-full mx-auto my-auto">
+        <div class="w-full bg-white/95 backdrop-blur-xl rounded-[32px] p-8 sm:p-10 shadow-2xl shadow-indigo-950/30 border border-white/60">
+            
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 rounded-3xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl mx-auto mb-3 shadow-inner">
+                    👩‍🏫
+                </div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight">
+                    Вход в систему
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">
+                    Введите логин и пароль преподавателя для доступа
+                </p>
+            </div>
+
+            {% if error %}
+            <div class="mb-5 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% endif %}
+
+            <form action="/login" method="POST" class="space-y-4">
+                <!-- Username -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Логин
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400"></i>
+                        <input type="text" name="username" value="" required autofocus
+                               placeholder="Введите логин"
+                               class="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                        <span>Пароль</span>
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400"></i>
+                        <input type="password" name="password" id="password-input" required
+                               placeholder="Введите пароль"
+                               class="w-full pl-10 pr-10 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600">
+                            <i data-lucide="eye" class="w-4 h-4" id="eye-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-2">
+                    <button type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-[#5b4bf5] hover:bg-[#4a38e8] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 hover:scale-[1.01] active:scale-[0.98] transition-all">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Войти в систему</span>
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('password-input');
+            const icon = document.getElementById('eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

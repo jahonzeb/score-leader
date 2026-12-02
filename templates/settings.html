@@ -1,0 +1,202 @@
+{% extends "sidebar_layout.html" %}
+
+{% set active_page = 'settings' %}
+
+{% block title %}Настройки баллов - Score Leader{% endblock %}
+
+{% block breadcrumbs %}
+<div class="flex items-center gap-2">
+    <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i>
+    <span class="text-sm font-bold text-slate-800">Настройки баллов</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Top Tabs (Exact match to Screen 5 in reference image) -->
+    <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-bold text-slate-500">
+        <a href="#points" class="py-3 px-4 border-b-2 border-indigo-600 text-indigo-700 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+            <span>Баллы</span>
+        </a>
+        <a href="#appearance" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="palette" class="w-4 h-4 text-indigo-500"></i>
+            <span>Оформление</span>
+        </a>
+        <a href="#sounds" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="volume-2" class="w-4 h-4 text-rose-500"></i>
+            <span>Звуки</span>
+        </a>
+        <a href="#widget" class="py-3 px-4 border-b-2 border-transparent hover:text-slate-800 flex items-center gap-2">
+            <i data-lucide="code" class="w-4 h-4 text-emerald-500"></i>
+            <span>Виджет</span>
+        </a>
+    </div>
+
+    <!-- Main Settings Form & Live Preview Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left: Form Controls (7 cols) -->
+        <div class="md:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-5">
+            <form onsubmit="saveSettings(event)" class="space-y-4">
+                
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Название системы баллов
+                    </label>
+                    <input type="text" id="setting-metric-name" value="Stars" oninput="updatePreview()"
+                           placeholder="Например: Stars, Звезды, XP, Монеты"
+                           class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">
+                            Базовое начисление
+                        </label>
+                        <input type="number" id="setting-base-step" value="1"
+                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">
+                            Максимальный шаг
+                        </label>
+                        <input type="number" id="setting-max-step" value="5"
+                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Point Icon Selection (Stars, Gems, Coins, Lightning, Trophy) -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">
+                        Иконка баллов
+                    </label>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button type="button" onclick="selectIcon('⭐', 'Stars')" class="p-2.5 rounded-2xl border-2 border-indigo-500 bg-indigo-50 text-center font-bold text-base hover:scale-105 transition-all icon-choice" data-icon="⭐">
+                            ⭐
+                        </button>
+                        <button type="button" onclick="selectIcon('💎', 'Diamonds')" class="p-2.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50 text-center font-bold text-base hover:scale-105 transition-all icon-choice" data-icon="💎">
+                            💎
+                        </button>
+                        <button type="button" onclick="selectIcon('🪙', 'Coins')" class="p-2.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50 text-center font-bold text-base hover:scale-105 transition-all icon-choice" data-icon="🪙">
+                            🪙
+                        </button>
+                        <button type="button" onclick="selectIcon('⚡', 'Energy')" class="p-2.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50 text-center font-bold text-base hover:scale-105 transition-all icon-choice" data-icon="⚡">
+                            ⚡
+                        </button>
+                        <button type="button" onclick="selectIcon('🏆', 'Trophies')" class="p-2.5 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50 text-center font-bold text-base hover:scale-105 transition-all icon-choice" data-icon="🏆">
+                            🏆
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Theme Color Selection -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">
+                        Основной цвет темы
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-[#5b4bf5] ring-4 ring-indigo-200 cursor-pointer"></div>
+                        <div class="w-8 h-8 rounded-full bg-emerald-500 cursor-pointer"></div>
+                        <div class="w-8 h-8 rounded-full bg-rose-500 cursor-pointer"></div>
+                        <div class="w-8 h-8 rounded-full bg-amber-500 cursor-pointer"></div>
+                        <div class="w-8 h-8 rounded-full bg-sky-500 cursor-pointer"></div>
+                    </div>
+                </div>
+
+                <!-- Ready Presets -->
+                <div class="pt-2">
+                    <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                        Готовые стили
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="selectPreset('Stars', '⭐')" class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:scale-105 transition-all">
+                            ⭐ Звезды
+                        </button>
+                        <button type="button" onclick="selectPreset('XP', '⚡')" class="px-2.5 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-bold hover:scale-105 transition-all">
+                            ⚡ Опыт (XP)
+                        </button>
+                        <button type="button" onclick="selectPreset('Кристаллы', '💎')" class="px-2.5 py-1 rounded-xl bg-cyan-50 border border-cyan-200 text-cyan-900 text-xs font-bold hover:scale-105 transition-all">
+                            💎 Кристаллы
+                        </button>
+                        <button type="button" onclick="selectPreset('Монеты', '🪙')" class="px-2.5 py-1 rounded-xl bg-yellow-50 border border-yellow-200 text-yellow-900 text-xs font-bold hover:scale-105 transition-all">
+                            🪙 Монеты
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end">
+                    <button type="submit" class="px-6 py-2.5 bg-[#5b4bf5] hover:bg-[#4a38e8] text-white text-xs font-bold rounded-xl shadow-md shadow-indigo-500/20">
+                        Сохранить настройки
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Right: Animated Live Preview Card (5 cols - Exact match to Screen 5 preview card) -->
+        <div class="md:col-span-5 bg-gradient-to-br from-[#ede9fe] to-[#ddd6fe] rounded-3xl p-6 sm:p-8 border border-indigo-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <span class="text-xs font-bold text-indigo-900 uppercase tracking-wider mb-4">
+                Превью счета
+            </span>
+
+            <!-- Animated Score Badge Container -->
+            <div class="relative bg-white/90 backdrop-blur-md rounded-3xl p-8 border border-white shadow-xl flex flex-col items-center w-full max-w-[240px]">
+                <!-- Floating icon -->
+                <div class="text-6xl mb-3 transform hover:scale-110 transition-transform filter drop-shadow" id="preview-icon">
+                    ⭐
+                </div>
+
+                <div class="text-3xl font-black text-slate-900 tracking-tight" id="preview-score-text">
+                    125
+                </div>
+
+                <div class="text-sm font-bold text-indigo-600 mt-0.5" id="preview-name-text">
+                    Stars
+                </div>
+            </div>
+
+            <p class="text-xs text-indigo-800/80 mt-6 max-w-xs leading-relaxed">
+                Так будут выглядеть баллы в карточках учеников и в рейтинговых таблицах
+            </p>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentIcon = '⭐';
+
+    function selectIcon(icon, defaultName) {
+        currentIcon = icon;
+        document.querySelectorAll('.icon-choice').forEach(b => {
+            b.classList.remove('border-indigo-500', 'bg-indigo-50', 'border-2');
+            b.classList.add('border-slate-200', 'bg-slate-50', 'border');
+            if (b.getAttribute('data-icon') === icon) {
+                b.classList.remove('border-slate-200', 'bg-slate-50', 'border');
+                b.classList.add('border-indigo-500', 'bg-indigo-50', 'border-2');
+            }
+        });
+        document.getElementById('preview-icon').innerText = icon;
+    }
+
+    function selectPreset(name, icon) {
+        document.getElementById('setting-metric-name').value = name;
+        selectIcon(icon, name);
+        updatePreview();
+    }
+
+    function updatePreview() {
+        const val = document.getElementById('setting-metric-name').value || 'Stars';
+        document.getElementById('preview-name-text').innerText = val;
+    }
+
+    function saveSettings(e) {
+        e.preventDefault();
+        alert('Настройки успешно применены ко всем группам!');
+    }
+</script>
+{% endblock %}
