@@ -15,7 +15,7 @@ DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "leaderboard.db"))
 
 
 def _normalize_pg_url(url: str) -> str:
-    url = url.strip()
+    url = url.strip().strip('"').strip("'").strip()
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     return url
