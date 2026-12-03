@@ -68,6 +68,12 @@ class _CompatCursor:
             self._cursor.execute(query, params)
         return self
 
+    def executemany(self, query: str, params_seq):
+        if self._is_postgres:
+            query = query.replace("?", "%s")
+        self._cursor.executemany(query, params_seq)
+        return self
+
     def fetchone(self):
         return self._cursor.fetchone()
 
@@ -310,147 +316,119 @@ def seed_scoreleader_demo_data():
         """, (t_id, "teacher", "teacher@scoreleader.school", pw_hash, "Елена Сергеевна", "👩‍🏫", "teacher", 0, now))
     conn.commit()
 
-    # If already has the exact English A1 board, skip
-    cursor.execute("SELECT id FROM boards WHERE id = 'eng-a1'")
-    existing = cursor.fetchone()
-    conn.close()
-    if existing:
+    # If boards already exist in the database, skip demo seeding
+    cursor.execute("SELECT COUNT(*) AS cnt FROM boards")
+    row = cursor.fetchone()
+    if row and row["cnt"] > 0:
+        conn.close()
         return
 
-    # Group 1: Английский A1 (Main showcase from user's screenshot)
-    create_board_with_id(
-        board_id="eng-a1",
-        title="Английский A1",
-        board_type="leaderboard",
-        description="12 участников • Уровень Beginner",
-        category="english_a1",
-        icon="big_ben",
-        card_theme="blue",
-        metric_name="Звезды",
-        metric_unit="⭐",
-        sort_direction="desc",
-        theme="purple"
-    )
-    students_a1 = [
-        ("Алиса", "👩", 125),
-        ("Максим", "🐼", 118),
-        ("София", "🦊", 112),
-        ("Артём", "🦁", 108),
-        ("Ева", "🐱", 104),
-        ("Даниил", "🚀", 98),
-        ("Полина", "🌸", 95),
-        ("Кирилл", "⚡", 90),
-        ("Анна", "🌟", 88),
-        ("Михаил", "🎯", 82),
-        ("Варвара", "🦄", 79),
-        ("Тимофей", "🐻", 75),
+    demo_groups = [
+        {
+            "id": "eng-a1",
+            "title": "Английский A1",
+            "description": "12 участников • Уровень Beginner",
+            "category": "english_a1",
+            "icon": "big_ben",
+            "card_theme": "blue",
+            "theme": "purple",
+            "students": [
+                ("Алиса", "👩", 125), ("Максим", "🐼", 118), ("София", "🦊", 112),
+                ("Артём", "🦁", 108), ("Ева", "🐱", 104), ("Даниил", "🚀", 98),
+                ("Полина", "🌸", 95), ("Кирилл", "⚡", 90), ("Анна", "🌟", 88),
+                ("Михаил", "🎯", 82), ("Варвара", "🦄", 79), ("Тимофей", "🐻", 75),
+            ],
+        },
+        {
+            "id": "eng-a2",
+            "title": "Английский A2",
+            "description": "10 участников • Уровень Pre-Intermediate",
+            "category": "english_a2",
+            "icon": "bus",
+            "card_theme": "pink",
+            "theme": "purple",
+            "students": [
+                ("Виктория", "👑", 140), ("Роман", "🎩", 132), ("Дарья", "🎨", 124),
+                ("Илья", "🎸", 119), ("Ксения", "🌺", 115), ("Матвей", "⚽", 110),
+                ("Вероника", "🦋", 105), ("Егор", "🏄", 98), ("Алёна", "🧁", 94),
+                ("Фёдор", "🎮", 89),
+            ],
+        },
+        {
+            "id": "speaking-club",
+            "title": "Разговорный клуб",
+            "description": "8 участников • Практика говорения",
+            "category": "speaking_club",
+            "icon": "headphones",
+            "card_theme": "mint",
+            "theme": "emerald",
+            "students": [
+                ("Денис", "🎧", 160), ("Марина", "🎤", 155), ("Олег", "💡", 148),
+                ("Светлана", "✨", 142), ("Павел", "☕", 135), ("Наталья", "🌻", 130),
+                ("Константин", "🛹", 125), ("Яна", "🌈", 120),
+            ],
+        },
+        {
+            "id": "summer-course",
+            "title": "Летний курс",
+            "description": "15 участников • Интенсивная программа",
+            "category": "summer_course",
+            "icon": "palm",
+            "card_theme": "amber",
+            "theme": "purple",
+            "students": [
+                ("Глеб", "🏝️", 175), ("Алина", "🍉", 168), ("Борис", "🕶️", 159),
+                ("Диана", "🐬", 150), ("Никита", "🍦", 145),
+            ],
+        },
+        {
+            "id": "exam-prep",
+            "title": "Подготовка к экзамену",
+            "description": "11 участников • Cambridge & IELTS",
+            "category": "exam_prep",
+            "icon": "book",
+            "card_theme": "purple",
+            "theme": "purple",
+            "students": [
+                ("Владислав", "🎓", 195), ("Елизавета", "📚", 188), ("Андрей", "🏆", 180),
+                ("Татьяна", "⭐", 175), ("Ярослав", "🔬", 170),
+            ],
+        },
     ]
-    for name, avatar, score in students_a1:
-        add_participant("eng-a1", name=name, avatar=avatar, initial_score=score)
 
-    # Group 2: Английский A2 (Red double decker bus)
-    create_board_with_id(
-        board_id="eng-a2",
-        title="Английский A2",
-        board_type="leaderboard",
-        description="10 участников • Уровень Pre-Intermediate",
-        category="english_a2",
-        icon="bus",
-        card_theme="pink",
-        metric_name="Звезды",
-        metric_unit="⭐",
-        sort_direction="desc",
-        theme="purple"
-    )
-    students_a2 = [
-        ("Виктория", "👑", 140),
-        ("Роман", "🎩", 132),
-        ("Дарья", "🎨", 124),
-        ("Илья", "🎸", 119),
-        ("Ксения", "🌺", 115),
-        ("Матвей", "⚽", 110),
-        ("Вероника", "🦋", 105),
-        ("Егор", "🏄", 98),
-        ("Алёна", "🧁", 94),
-        ("Фёдор", "🎮", 89),
-    ]
-    for name, avatar, score in students_a2:
-        add_participant("eng-a2", name=name, avatar=avatar, initial_score=score)
+    board_rows = []
+    participant_rows = []
+    log_rows = []
+    for g in demo_groups:
+        board_rows.append((
+            g["id"], g["title"], "leaderboard", g["description"], g["category"],
+            g["icon"], g["card_theme"], "Звезды", "⭐", "desc", 0, g["theme"],
+            "[]", str(uuid.uuid4())[:12], str(uuid.uuid4())[:16], now
+        ))
+        for name, avatar, score in g["students"]:
+            participant_rows.append((
+                str(uuid.uuid4())[:8], g["id"], name, "", avatar, score, "{}", "sky", now
+            ))
+            log_rows.append((
+                str(uuid.uuid4())[:8], g["id"], f"Добавлен ученик: {name}", now
+            ))
 
-    # Group 3: Разговорный клуб (Headphones)
-    create_board_with_id(
-        board_id="speaking-club",
-        title="Разговорный клуб",
-        board_type="leaderboard",
-        description="8 участников • Практика говорения",
-        category="speaking_club",
-        icon="headphones",
-        card_theme="mint",
-        metric_name="Звезды",
-        metric_unit="⭐",
-        sort_direction="desc",
-        theme="emerald"
-    )
-    students_speaking = [
-        ("Денис", "🎧", 160),
-        ("Марина", "🎤", 155),
-        ("Олег", "💡", 148),
-        ("Светлана", "✨", 142),
-        ("Павел", "☕", 135),
-        ("Наталья", "🌻", 130),
-        ("Константин", "🛹", 125),
-        ("Яна", "🌈", 120),
-    ]
-    for name, avatar, score in students_speaking:
-        add_participant("speaking-club", name=name, avatar=avatar, initial_score=score)
+    cursor.executemany("""
+    INSERT INTO boards (id, title, board_type, description, category, icon, card_theme, metric_name, metric_unit, sort_direction, target_goal, theme, columns_config, scorekeeper_token, admin_token, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (id) DO NOTHING
+    """, board_rows)
+    cursor.executemany("""
+    INSERT INTO participants (id, board_id, name, team, avatar, score, breakdown, avatar_bg, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, participant_rows)
+    cursor.executemany("""
+    INSERT INTO activity_log (id, board_id, message, timestamp)
+    VALUES (?, ?, ?, ?)
+    """, log_rows)
 
-    # Group 4: Летний курс (Palm tree / beach)
-    create_board_with_id(
-        board_id="summer-course",
-        title="Летний курс",
-        board_type="leaderboard",
-        description="15 участников • Интенсивная программа",
-        category="summer_course",
-        icon="palm",
-        card_theme="amber",
-        metric_name="Звезды",
-        metric_unit="⭐",
-        sort_direction="desc",
-        theme="purple"
-    )
-    students_summer = [
-        ("Глеб", "🏝️", 175),
-        ("Алина", "🍉", 168),
-        ("Борис", "🕶️", 159),
-        ("Диана", "🐬", 150),
-        ("Никита", "🍦", 145),
-    ]
-    for name, avatar, score in students_summer:
-        add_participant("summer-course", name=name, avatar=avatar, initial_score=score)
-
-    # Group 5: Подготовка к экзамену (Book / Exam)
-    create_board_with_id(
-        board_id="exam-prep",
-        title="Подготовка к экзамену",
-        board_type="leaderboard",
-        description="11 участников • Cambridge & IELTS",
-        category="exam_prep",
-        icon="book",
-        card_theme="purple",
-        metric_name="Звезды",
-        metric_unit="⭐",
-        sort_direction="desc",
-        theme="purple"
-    )
-    students_exam = [
-        ("Владислав", "🎓", 195),
-        ("Елизавета", "📚", 188),
-        ("Андрей", "🏆", 180),
-        ("Татьяна", "⭐", 175),
-        ("Ярослав", "🔬", 170),
-    ]
-    for name, avatar, score in students_exam:
-        add_participant("exam-prep", name=name, avatar=avatar, initial_score=score)
+    conn.commit()
+    conn.close()
 
 def create_user(username: str, password: str, full_name: str = "Преподаватель", avatar: str = "👩‍🏫", email: str = "", role: str = "teacher", is_superuser: bool = False) -> Optional[Dict[str, Any]]:
     conn = get_connection()
