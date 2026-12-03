@@ -5,13 +5,110 @@ import os
 import hashlib
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
+from dotenv import load_dotenv
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env.local"), override=False)
+load_dotenv(os.path.join(BASE_DIR, ".env"), override=False)
+
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "leaderboard.db"))
+
+
+def _normalize_pg_url(url: str) -> str:
+    url = url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+DATABASE_URL = _normalize_pg_url(os.environ.get("DATABASE_URL", ""))
+DATABASE_URL_UNPOOLED = _normalize_pg_url(os.environ.get("DATABASE_URL_UNPOOLED", "")) or DATABASE_URL
+USE_POSTGRES = bool(DATABASE_URL)
+
+if USE_POSTGRES:
+    import psycopg
+    from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
+    INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
+    _pg_pool: Optional[ConnectionPool] = None
+else:
+    INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
+    _pg_pool = None
+
+
+def _get_pg_pool():
+    global _pg_pool
+    if _pg_pool is None:
+        _pg_pool = ConnectionPool(
+            conninfo=DATABASE_URL,
+            min_size=0,
+            max_size=10,
+            max_idle=60,
+            check=ConnectionPool.check_connection,
+            kwargs={"row_factory": dict_row},
+        )
+    return _pg_pool
 
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+
+
+class _CompatCursor:
+    def __init__(self, cursor, is_postgres: bool):
+        self._cursor = cursor
+        self._is_postgres = is_postgres
+
+    def execute(self, query: str, params=None):
+        if self._is_postgres:
+            query = query.replace("?", "%s")
+        if params is None:
+            self._cursor.execute(query)
+        else:
+            self._cursor.execute(query, params)
+        return self
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+
+class _CompatConnection:
+    def __init__(self, conn, is_postgres: bool, pool=None):
+        self._conn = conn
+        self._is_postgres = is_postgres
+        self._pool = pool
+
+    def cursor(self):
+        return _CompatCursor(self._conn.cursor(), self._is_postgres)
+
+    def execute(self, query: str, params=None):
+        cur = self.cursor()
+        cur.execute(query, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        if self._pool is not None:
+            try:
+                if self._conn.info.transaction_status != 0:
+                    self._conn.rollback()
+            except Exception:
+                pass
+            self._pool.putconn(self._conn)
+        else:
+            self._conn.close()
 
 
 def hash_password(password: str) -> str:
@@ -22,7 +119,14 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     return hash_password(password) == hashed
 
-def get_connection():
+def get_connection(direct: bool = False):
+    if USE_POSTGRES:
+        if direct:
+            conn = psycopg.connect(DATABASE_URL_UNPOOLED, row_factory=dict_row)
+            return _CompatConnection(conn, is_postgres=True)
+        pool = _get_pg_pool()
+        conn = pool.getconn()
+        return _CompatConnection(conn, is_postgres=True, pool=pool)
     db_dir = os.path.dirname(os.path.abspath(DB_PATH))
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
@@ -30,10 +134,11 @@ def get_connection():
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA synchronous=NORMAL;")
-    return conn
+    return _CompatConnection(conn, is_postgres=False)
 
 def init_db():
-    conn = get_connection()
+    # Use direct/unpooled connection for schema migrations when on Neon Postgres
+    conn = get_connection(direct=True)
     cursor = conn.cursor()
 
     # Users Table for Teacher Authentication
@@ -52,10 +157,13 @@ def init_db():
     """)
 
     for col, c_type in [("role", "TEXT DEFAULT 'teacher'"), ("is_superuser", "INTEGER DEFAULT 0")]:
-        try:
-            cursor.execute(f"ALTER TABLE users ADD COLUMN {col} {c_type}")
-        except sqlite3.OperationalError:
-            pass
+        if USE_POSTGRES:
+            cursor.execute(f"ALTER TABLE users ADD COLUMN IF NOT EXISTS {col} {c_type}")
+        else:
+            try:
+                cursor.execute(f"ALTER TABLE users ADD COLUMN {col} {c_type}")
+            except sqlite3.OperationalError:
+                pass
 
     # Active Sessions Table
     cursor.execute("""
@@ -94,10 +202,13 @@ def init_db():
                         ("icon", "TEXT DEFAULT 'trophy'"), 
                         ("card_theme", "TEXT DEFAULT 'blue'"),
                         ("bg_theme", "TEXT DEFAULT 'sky_blue'")]:
-        try:
-            cursor.execute(f"ALTER TABLE boards ADD COLUMN {col} {c_type}")
-        except sqlite3.OperationalError:
-            pass
+        if USE_POSTGRES:
+            cursor.execute(f"ALTER TABLE boards ADD COLUMN IF NOT EXISTS {col} {c_type}")
+        else:
+            try:
+                cursor.execute(f"ALTER TABLE boards ADD COLUMN {col} {c_type}")
+            except sqlite3.OperationalError:
+                pass
 
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS participants (
@@ -116,10 +227,13 @@ def init_db():
     """)
 
     for col, c_type in [("avatar_bg", "TEXT DEFAULT 'sky'"), ("row_bg", "TEXT DEFAULT 'default'")]:
-        try:
-            cursor.execute(f"ALTER TABLE participants ADD COLUMN {col} {c_type}")
-        except sqlite3.OperationalError:
-            pass
+        if USE_POSTGRES:
+            cursor.execute(f"ALTER TABLE participants ADD COLUMN IF NOT EXISTS {col} {c_type}")
+        else:
+            try:
+                cursor.execute(f"ALTER TABLE participants ADD COLUMN {col} {c_type}")
+            except sqlite3.OperationalError:
+                pass
     
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS activity_log (
@@ -360,7 +474,8 @@ def create_user(username: str, password: str, full_name: str = "Преподав
             "role": role,
             "is_superuser": bool(su_flag)
         }
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
+        conn.rollback()
         conn.close()
         return None
 

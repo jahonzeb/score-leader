@@ -8,3 +8,6 @@ tunnel_url.txt
 .venv/
 venv/
 .DS_Store
+.neon
+node_modules/
+.env.local

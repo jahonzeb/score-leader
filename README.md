@@ -71,8 +71,9 @@ uvicorn main:app --host 0.0.0.0 --port 8080
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
    - **Health Check Path:** `/health`
 
-### База данных (SQLite)
-Проект использует единую базу данных **SQLite** (`leaderboard.db`) как локально, так и на Render (при необходимости путь к файлу можно задать через переменную `DB_PATH`, например на Render Persistent Disk: `DB_PATH=/var/data/leaderboard.db`).
+### База данных (Neon Postgres / SQLite)
+- Если задана переменная окружения `DATABASE_URL` (например, Neon Lakebase Postgres — подтягивается через `neon deploy` в `.env.local` или задаётся в Render Environment), приложение использует **PostgreSQL** (`psycopg` + пул соединений `psycopg_pool` для `DATABASE_URL` и прямое соединение `DATABASE_URL_UNPOOLED` для миграций). Данные сохраняются постоянно даже при сне и перезапуске Render Free.
+- Если `DATABASE_URL` не задана, автоматически используется локальный **SQLite** (`leaderboard.db`).
 
 ### Суперпользователь (без доступа к терминалу Render)
 При запуске сервера автоматически создаётся суперпользователь:
