@@ -71,10 +71,8 @@ uvicorn main:app --host 0.0.0.0 --port 8080
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
    - **Health Check Path:** `/health`
 
-### Постоянное хранение данных (опционально)
-По умолчанию на бесплатном тарифе Render используется локальный SQLite (`leaderboard.db`), который сбрасывается при перезапуске контейнера. Чтобы данные сохранялись постоянно:
-- Добавьте переменную окружения `DATABASE_URL` со строкой подключения PostgreSQL (например, Render PostgreSQL, Neon или Supabase) — приложение автоматически переключится на PostgreSQL; **или**
-- На платном тарифе подключите Render Persistent Disk и укажите `DB_PATH=/var/data/leaderboard.db`.
+### База данных (SQLite)
+Проект использует единую базу данных **SQLite** (`leaderboard.db`) как локально, так и на Render (при необходимости путь к файлу можно задать через переменную `DB_PATH`, например на Render Persistent Disk: `DB_PATH=/var/data/leaderboard.db`).
 
 ### Суперпользователь (без доступа к терминалу Render)
 При запуске сервера автоматически создаётся суперпользователь:
