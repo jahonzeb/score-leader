@@ -321,6 +321,10 @@ async def create_group_endpoint(
     card_theme: str = Form("blue"),
     participants_raw: Optional[str] = Form(None)
 ):
+    existing = db.find_recent_board_by_title(title, within_seconds=15)
+    if existing:
+        return RedirectResponse(url=f"/group/{existing['id']}", status_code=303)
+
     icons_map = {
         "blue": "big_ben",
         "pink": "bus",
@@ -331,7 +335,7 @@ async def create_group_endpoint(
     icon = icons_map.get(card_theme, "trophy")
     
     board = db.create_board(
-        title=title,
+        title=title.strip(),
         board_type="leaderboard",
         description=description,
         card_theme=card_theme,
@@ -362,12 +366,16 @@ async def create_board_endpoint(
     columns_raw: Optional[str] = Form(None),
     participants_raw: Optional[str] = Form(None)
 ):
+    existing = db.find_recent_board_by_title(title, within_seconds=15)
+    if existing:
+        return RedirectResponse(url=f"/group/{existing['id']}", status_code=303)
+
     cols = []
     if columns_raw:
         cols = [c.strip() for c in columns_raw.split(",") if c.strip()]
         
     board = db.create_board(
-        title=title,
+        title=title.strip(),
         board_type=board_type,
         description=description,
         metric_name=metric_name,

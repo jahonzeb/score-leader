@@ -30,7 +30,7 @@
         </p>
 
         <!-- Form -->
-        <form action="/api/boards" method="POST" class="mt-8 space-y-6" id="create-board-form">
+        <form action="/api/boards" method="POST" class="mt-8 space-y-6" id="create-board-form" onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn.disabled) return false; btn.disabled = true; btn.classList.add('opacity-60');">
             <input type="hidden" name="board_type" value="{{ board_type }}">
 
             <!-- Title & Description -->

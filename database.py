@@ -567,6 +567,28 @@ def create_board(title: str, board_type: str = 'leaderboard', description: str =
     board_id = str(uuid.uuid4())[:8]
     return create_board_with_id(board_id, title, board_type, description, category, icon, card_theme, metric_name, metric_unit, sort_direction, target_goal, theme, columns_config)
 
+
+def find_recent_board_by_title(title: str, within_seconds: int = 15) -> Optional[Dict[str, Any]]:
+    """Return an existing board with the same title created within the last N seconds to prevent accidental duplicate submits."""
+    clean_title = title.strip()
+    if not clean_title:
+        return None
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, created_at FROM boards WHERE title = ? ORDER BY created_at DESC LIMIT 1", (clean_title,))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    try:
+        created_dt = datetime.fromisoformat(row["created_at"])
+        now_dt = datetime.now(timezone.utc).replace(tzinfo=None)
+        if (now_dt - created_dt).total_seconds() <= within_seconds:
+            return get_board(row["id"])
+    except Exception:
+        pass
+    return None
+
 def get_board(board_id: str) -> Optional[Dict[str, Any]]:
     conn = get_connection()
     cursor = conn.cursor()
