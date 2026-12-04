@@ -113,27 +113,6 @@
 
         </div>
     </div>
-            {% if p3 %}
-            <div class="flex-1 flex flex-col items-center">
-                <div class="text-xl mb-1 filter drop-shadow">🥉</div>
-                <!-- Avatar with bronze border -->
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-orange-50 border-4 border-orange-300 flex items-center justify-center text-3xl sm:text-4xl shadow-md">
-                    {{ p3.avatar or '🦊' }}
-                </div>
-                <span class="text-sm font-extrabold text-slate-800 mt-2 truncate max-w-[100px]">{{ p3.name }}</span>
-                <span class="inline-flex items-center gap-1 text-xs font-black text-orange-900 bg-orange-100 px-2 py-0.5 rounded-full mt-1">
-                    <span class="text-amber-500">⭐</span> {{ "{:,.0f}".format(p3.score) }}
-                </span>
-
-                <!-- Pedestal 3 -->
-                <div class="w-full h-20 sm:h-24 pedestal-3 rounded-t-2xl mt-3 flex items-center justify-center font-black text-2xl sm:text-3xl text-orange-950 shadow-md">
-                    3
-                </div>
-            </div>
-            {% endif %}
-
-        </div>
-    </div>
 
     <!-- Ranked List below podium (4th, 5th, etc.) -->
     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6 space-y-2.5">

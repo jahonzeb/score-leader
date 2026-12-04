@@ -1062,16 +1062,26 @@
 
     async function submitAddStudent(e) {
         e.preventDefault();
+        const form = e.target;
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn && btn.disabled) return;
+        if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+
         const name = document.getElementById('student-name-input').value;
         const avatar = document.getElementById('student-avatar-input').value || '👧';
         const score = parseFloat(document.getElementById('student-score-input').value) || 0;
 
-        await fetch(`/api/boards/${GROUP_ID}/participants`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, avatar, score })
-        });
-        window.location.reload();
+        try {
+            await fetch(`/api/boards/${GROUP_ID}/participants`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, avatar, score })
+            });
+            window.location.reload();
+        } catch (err) {
+            if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+            throw err;
+        }
     }
 
     function exportCSV() {
